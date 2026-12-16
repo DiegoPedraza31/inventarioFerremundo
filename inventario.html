@@ -4,76 +4,94 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inventario</title>
-<meta name="claude:search" content="Aplicación de inventario que funciona con un lector de códigos de barras USB o Bluetooth. Al escanear un código muestra el producto con su nombre, descripción, valor y unidades en stock, o permite crearlo si no existe. Tiene modos de entrada y salida de mercancía, lista de productos con búsqueda y valor total del inventario. Estilo tablero de horarios suizo, blanco y negro con acento rojo.">
+<meta name="claude:search" content="Aplicación de inventario que funciona con un lector de códigos de barras USB o Bluetooth. Al escanear un código muestra el producto con su nombre, descripción, valor y unidades en stock, o permite crearlo si no existe. Tiene modos de entrada y salida de mercancía, lista de productos con búsqueda y valor total del inventario. Estilo Ferremundo: azul rey con acentos naranja y amarillo sobre fondo claro.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#9a9a9a);--line:light-dark(#111,#f2f2f2);--soft:light-dark(#f1f1f1,#1b1b1b);--red:#e4002b;--ok:light-dark(#0a7a3a,#3ccf7a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#eef1fb;--card:#fff;--ink:#1f2340;--navy:#1b1f7a;--mut:#5b6285;--line:#dfe3f3;--soft:#f3f5fd;--blue:#2430e0;--blue2:#1c1c9e;--org:#f7931e;--yel:#ffc20e;--red:#e0193f;--redbg:#fde3e8;--ok:#12955a;--okbg:#dcf5e5;--grad:linear-gradient(90deg,#2430e0,#f7931e 60%,#ffc20e);--sh:0 4px 18px rgb(36 48 224/.07)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{border-top:8px solid var(--ink);padding:20px 0 8px}
-header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
-h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
-.stats{display:flex;gap:28px;flex-wrap:wrap}
-.stats div{font-size:13px;color:var(--mut)}
-.stats b{display:block;font-size:26px;color:var(--ink);font-stretch:112%;line-height:1.1}
-#status{font-size:14px;color:var(--mut);margin:6px 0 0}
+header{background:var(--card);padding:20px 0 14px;border-bottom:4px solid transparent;border-image:var(--grad) 1}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;font-weight:800;color:var(--navy)}
+.stats{display:flex;gap:14px;flex-wrap:wrap}
+.stats div{font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:12px;padding:8px 16px;box-shadow:var(--sh)}
+.stats div:nth-child(2){border-left-color:var(--org)}
+.stats div:nth-child(3){border-left-color:var(--ok)}
+.stats b{display:block;font-size:24px;color:var(--navy);line-height:1.1;font-weight:800}
+#status{font-size:14px;color:var(--mut);margin:8px 0 0}
 #status.err{color:var(--red)}
-.scan{background:var(--ink);color:var(--bg);margin-top:16px}
+.scan{background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff}
 .scan .wrap{padding-top:24px;padding-bottom:24px;display:grid;gap:14px}
 .modes{display:flex;gap:8px;flex-wrap:wrap}
-.modes button{background:transparent;color:var(--bg);border:2px solid var(--bg);opacity:.75}
-.modes button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;opacity:1}
+.modes button{background:rgb(255 255 255/.08);color:#fff;border:2px solid rgb(255 255 255/.35)}
+.modes button[aria-pressed=true]{background:linear-gradient(90deg,var(--org),var(--yel));border-color:transparent;color:var(--navy);box-shadow:0 4px 14px rgb(247 147 30/.45)}
 .scanrow{display:flex;gap:10px;flex-wrap:wrap}
-#code{flex:1 1 260px;font:700 clamp(22px,4vw,34px)/1.1 Archivo,sans-serif;font-stretch:112%;padding:14px 16px;border:3px solid var(--bg);background:var(--bg);color:var(--ink);border-radius:0;letter-spacing:.02em}
-#code:focus{outline:4px solid var(--red);outline-offset:2px}
-.hint{font-size:14px;opacity:.8;margin:0}
-button{font:600 16px Archivo,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:0}
-button.pri{background:var(--red);border-color:var(--red);color:#fff}
-button.dark{background:var(--ink);color:var(--bg)}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-#result{padding:28px 0;border-bottom:4px solid var(--ink);min-height:200px}
+#code{flex:1 1 260px;font:700 clamp(22px,4vw,32px)/1.1 Archivo,sans-serif;padding:14px 16px;border:2px solid transparent;background:#fff;color:var(--ink);border-radius:12px;letter-spacing:.02em}
+#code:focus{outline:4px solid var(--yel);outline-offset:2px}
+.hint{font-size:14px;opacity:.85;margin:0}
+button{font:600 16px Archivo,sans-serif;min-height:44px;padding:8px 16px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;border-radius:10px}
+button:hover{border-color:var(--blue)}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 4px 14px rgb(36 48 224/.3)}
+.scan button.pri{background:linear-gradient(90deg,var(--org),var(--yel));border-color:transparent;color:var(--navy)}
+button.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+#delBtn{color:var(--red);border-color:#f6c3cd}
+#delBtn:hover{background:var(--redbg)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+#result{margin:24px 0;padding:24px;background:var(--card);border-radius:16px;box-shadow:var(--sh);min-height:200px}
 .empty{color:var(--mut);font-size:18px}
 .card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:start}
 .card .code{font-size:14px;color:var(--mut);letter-spacing:.04em}
-.card h2{font-size:clamp(28px,4.5vw,44px);line-height:1.05;margin:4px 0 8px;font-stretch:112%}
+.card h2{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:4px 0 8px;color:var(--navy)}
 .card p{margin:0 0 12px;max-width:65ch}
 .big{display:flex;gap:28px;flex-wrap:wrap}
 .big div{font-size:14px;color:var(--mut)}
-.big b{display:block;font-size:clamp(40px,8vw,72px);line-height:1;color:var(--ink);font-stretch:112%;font-weight:800}
+.big b{display:block;font-size:clamp(40px,8vw,64px);line-height:1;color:var(--navy);font-weight:800}
 .big b.low{color:var(--red)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-.flash{display:inline-block;background:var(--red);color:#fff;font-weight:700;padding:4px 10px;margin-bottom:10px}
+.flash{display:inline-block;background:var(--red);color:#fff;font-weight:700;padding:4px 12px;margin-bottom:10px;border-radius:999px}
 .flash.ok{background:var(--ok)}
 .notfound h2{color:var(--red)}
-section.list{padding:28px 0 60px}
-.listhead{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
-.listhead h3{font-size:28px;margin:0;font-stretch:112%}
+section.list{margin-bottom:60px;padding:24px;background:var(--card);border-radius:16px;box-shadow:var(--sh)}
+.listhead{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+.listhead h3,.card h2,dialog h3{border-left:5px solid var(--org);padding-left:10px}
+.listhead h3{font-size:22px;margin:0;color:var(--navy)}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
-input,textarea{font:16px Archivo,sans-serif;padding:10px 12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;width:100%}
+input,textarea{font:16px Archivo,sans-serif;padding:10px 12px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;width:100%}
 #q{width:260px;max-width:100%}
 table{width:100%;border-collapse:collapse}
-th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:8px}
-td{padding:10px 8px;border-bottom:1px solid var(--soft);vertical-align:top}
+th{text-align:left;font-size:12px;color:var(--blue);font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--soft);border-bottom:1px solid var(--line);padding:10px 8px}
+td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--soft)}
 td small{display:block;color:var(--mut)}
-.low{color:var(--red);font-weight:700}
-dialog{border:4px solid var(--ink);padding:0;background:var(--bg);color:var(--ink);width:min(560px,94vw);border-radius:0}
-dialog::backdrop{background:rgb(0 0 0/.55)}
+td.n:last-child{color:var(--ok);font-weight:700}
+.low,td.n.low:last-child{color:var(--red);font-weight:700}
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);width:min(560px,94vw);border-radius:16px;box-shadow:0 20px 60px rgb(27 31 122/.3)}
+dialog::backdrop{background:rgb(28 28 158/.45)}
 dialog form{padding:22px;display:grid;gap:12px}
-dialog h3{margin:0;font-size:26px;font-stretch:112%}
-label{display:grid;gap:4px;font-size:14px;font-weight:600}
+dialog h3{margin:0;font-size:24px;color:var(--navy)}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--navy)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .dlgacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:6px}
 .dlgacts span{display:flex;gap:8px;flex-wrap:wrap}
 .ferr{color:var(--red);font-size:14px;margin:0;min-height:1em}
 #csvbox{display:none;margin-top:12px}
 #csvbox textarea{height:160px;font-size:13px}
-@media(max-width:600px){.card{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.hide-s{display:none}}
+#impDlg{width:min(720px,94vw)}
+.impsum{display:flex;gap:24px;flex-wrap:wrap}
+.impsum div{font-size:13px;color:var(--mut)}
+.impsum b{display:block;font-size:28px;color:var(--navy);line-height:1.1}
+.impsum b.bad{color:var(--red)}
+.implist{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.implist table td,.implist table th{padding:6px 8px}
+.radios{display:grid;gap:6px;font-size:15px}
+.radios label{display:flex;gap:8px;align-items:center;font-weight:400;color:var(--ink)}
+.radios input{width:auto}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:600px){.card{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.hide-s{display:none}section.list,#result{padding:16px}}
 @media(prefers-reduced-motion:no-preference){.flash{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.9);opacity:0}}}
 </style>
 </head>
@@ -115,6 +133,8 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
       <div class="tools">
         <input id="q" type="search" placeholder="Buscar nombre o código" aria-label="Buscar en la lista">
         <button type="button" id="csvBtn">Exportar CSV</button>
+        <button type="button" id="impBtn">Importar CSV</button>
+        <input type="file" id="impFile" accept=".csv,text/csv,text/plain" class="sr" tabindex="-1" aria-hidden="true">
       </div>
     </div>
     <div id="csvbox">
@@ -147,17 +167,47 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
   </form>
 </dialog>
 
+<dialog id="impDlg">
+  <form id="impForm" method="dialog">
+    <h3>Importar CSV</h3>
+    <p class="hint" id="impFileName" style="margin:0"></p>
+    <div class="impsum">
+      <div><b id="iNew">0</b>nuevos</div>
+      <div><b id="iExist">0</b>ya existen</div>
+      <div><b id="iDup" class="bad">0</b>repetidos en el archivo</div>
+      <div><b id="iErr" class="bad">0</b>con errores</div>
+    </div>
+    <fieldset class="radios" id="existOpts" style="border:0;padding:0;margin:0">
+      <legend style="font-weight:600;font-size:14px;margin-bottom:4px">Productos cuyo código ya existe en el inventario</legend>
+      <label><input type="radio" name="exist" value="skip" checked> Omitirlos (no se modifican)</label>
+      <label><input type="radio" name="exist" value="update"> Actualizarlos con los datos del CSV</label>
+    </fieldset>
+    <div class="implist" id="impIssues" hidden></div>
+    <p class="ferr" id="impErr"></p>
+    <div class="dlgacts">
+      <span></span>
+      <span><button type="button" id="impCancel">Cancelar</button><button type="submit" class="pri" id="impGo">Importar</button></span>
+    </div>
+  </form>
+</dialog>
+
 <script>
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => '$' + Number(n || 0).toLocaleString('es-CO', {maximumFractionDigits: 2});
-const idOf = code => encodeURIComponent(code.trim()).replace(/\./g, '%2E');
+// Document ids may only hold letters, digits and _ - : @ + (plus . and ~, which we escape).
+// Any other character is stored as ~HH (its UTF-8 bytes), so codes like "TOR-1/4", "ABC 123" or "TUB.1.5" work.
+const idOf = code => [...new TextEncoder().encode(code.trim())]
+  .map(b => /[A-Za-z0-9_\-:@+]/.test(String.fromCharCode(b)) ? String.fromCharCode(b) : '~' + b.toString(16).toUpperCase().padStart(2, '0'))
+  .join('');
 const LOW = 3;
 
-let db = null, products = new Map(), mode = 'ver', editing = null, current = null, delArmed = false;
+let db = null, products = new Map(), mode = 'ver', editing = null, current = null, delArmed = false, note = '', noteUntil = 0;
 
 function setStatus(t, err) { const s = $('#status'); s.textContent = t; s.classList.toggle('err', !!err); }
+// Mensaje que se mantiene unos segundos aunque llegue una sincronización
+function setNote(t, err) { note = t; noteUntil = Date.now() + 10000; setStatus(t, err); }
 
 // ---------- Rendering ----------
 function renderStats() {
@@ -177,7 +227,7 @@ function renderList() {
 }
 function renderResult(flash, flashOk) {
   const r = $('#result');
-  if (!current) { r.innerHTML = '<p class="empty">Escanea un producto para ver su información.</p>'; return; }
+  if (!current) { r.innerHTML = (flash ? `<span class="flash ${flashOk ? 'ok' : ''}">${esc(flash)}</span>` : '') + '<p class="empty">Escanea un producto para ver su información.</p>'; return; }
   const p = products.get(current);
   if (!p) {
     r.innerHTML = `<div class="notfound">${flash ? `<span class="flash">${esc(flash)}</span>` : ''}<div class="code">CÓDIGO ${esc(current)}</div><h2>Producto no registrado</h2><p>Este código no está en tu inventario.</p><div class="acts"><button class="pri" id="createHere">Crear producto con este código</button></div></div>`;
@@ -204,6 +254,7 @@ async function saveProduct(p) { await db.doc('products/' + idOf(p.code)).set(p);
 async function adjust(code, delta) {
   const p = products.get(code); if (!p || !db) return;
   const stock = (+p.stock || 0) + delta;
+  if (stock < 0) { current = code; renderResult('Sin stock suficiente: hay ' + (+p.stock || 0), false); beep(); return; }
   try {
     await db.doc('products/' + idOf(code)).update({stock, updated: Date.now()});
     products.set(code, {...p, stock});
@@ -264,7 +315,7 @@ $('#delBtn').onclick = async () => {
   if (!delArmed) { delArmed = true; $('#delBtn').textContent = '¿Seguro? Pulsa otra vez'; $('#delBtn').classList.add('pri'); return; }
   try {
     await db.doc('products/' + idOf(editing)).delete();
-    products.delete(editing); $('#dlg').close(); renderAll();
+    products.delete(editing); current = null; $('#dlg').close(); renderStats(); renderList(); renderResult('Producto eliminado', true);
   } catch (err) { $('#ferr').textContent = 'No se pudo eliminar: ' + (err.message || err); }
   $('#delBtn').classList.remove('pri');
 };
@@ -298,14 +349,142 @@ $('#rows').addEventListener('click', e => {
 });
 
 // ---------- CSV ----------
-$('#csvBtn').onclick = () => {
-  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lines = [['codigo', 'nombre', 'descripcion', 'valor', 'stock'].join(',')]
-    .concat([...products.values()].map(p => [p.code, p.name, p.desc, p.price, p.stock].map(q).join(',')));
-  $('#csv').value = lines.join('\n'); $('#csvbox').style.display = 'block';
+const CSV_COLS = ['codigo', 'nombre', 'descripcion', 'valor', 'unidades'];
+function toCsv() {
+  const q = v => { const t = String(v ?? ''); return /[",;\r\n]/.test(t) || t !== t.trim() ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const list = [...products.values()].sort((a, b) => (a.code || '').localeCompare(b.code || '', 'es', {numeric: true}));
+  return '﻿' + [CSV_COLS.join(',')].concat(list.map(p => [p.code, p.name, p.desc, +p.price || 0, +p.stock || 0].map(q).join(','))).join('\r\n') + '\r\n';
+}
+function showCsvBox(text) { $('#csv').value = text.replace(/^﻿/, ''); $('#csvbox').style.display = 'block'; }
+$('#csvBtn').onclick = async () => {
+  if (!products.size) { setStatus('No hay productos para exportar.', true); return; }
+  const text = toCsv(), d = new Date(), pad = n => String(n).padStart(2, '0');
+  const filename = `inventario-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.csv`;
+  let dl = null;
+  try { dl = window.claude && await window.claude.use('downloads'); } catch (e) { dl = null; }
+  if (dl) {
+    try { await dl.save({filename, data: text}); setNote(`Exportados ${products.size} productos a ${filename}`); return; }
+    catch (e) { if (e && e.code === 'declined') return; if (e && e.code === 'rate_limited') { setStatus('Espera un momento e intenta de nuevo.', true); return; } }
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([text], {type: 'text/csv;charset=utf-8'}));
+    const a = Object.assign(document.createElement('a'), {href: url, download: filename});
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNote(`Exportados ${products.size} productos a ${filename}`);
+  } catch (e) { showCsvBox(text); }
 };
 $('#copyCsv').onclick = async () => { try { await navigator.clipboard.writeText($('#csv').value); $('#copyCsv').textContent = 'Copiado'; } catch (e) { $('#csv').select(); $('#copyCsv').textContent = 'Selecciona y copia (Ctrl+C)'; } };
 $('#closeCsv').onclick = () => { $('#csvbox').style.display = 'none'; $('#copyCsv').textContent = 'Copiar'; };
+
+// Parser CSV (RFC 4180) con detección de separador , ; o tabulador
+function parseCsv(text) {
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/, 1)[0];
+  const count = ch => first.split(ch).length - 1;
+  const sep = [',', ';', '\t'].reduce((a, b) => count(b) > count(a) ? b : a, ',');
+  const rows = []; let row = [], f = '', i = 0, inQ = false;
+  while (i < text.length) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } inQ = false; i++; continue; }
+      f += c; i++; continue;
+    }
+    if (c === '"') { inQ = true; i++; continue; }
+    if (c === sep) { row.push(f); f = ''; i++; continue; }
+    if (c === '\r' || c === '\n') { row.push(f); rows.push(row); row = []; f = ''; i += (c === '\r' && text[i + 1] === '\n') ? 2 : 1; continue; }
+    f += c; i++;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim() !== ''));
+}
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
+const HEAD = {codigo: 'code', code: 'code', codigodebarras: 'code', nombre: 'name', name: 'name', producto: 'name',
+  descripcion: 'desc', description: 'desc', desc: 'desc', valor: 'price', valorunitario: 'price', precio: 'price', price: 'price',
+  unidades: 'stock', stock: 'stock', cantidad: 'stock', existencias: 'stock', unidadesenstock: 'stock'};
+// Acepta 1500 · 1.500 · 1,500.50 · 1.500,50 · $ 2.000
+function parseNum(v) {
+  let t = String(v ?? '').replace(/[\s$]/g, '');
+  if (!t) return 0;
+  const lc = t.lastIndexOf(','), ld = t.lastIndexOf('.');
+  if (lc > -1 && ld > -1) t = lc > ld ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (lc > -1) t = /^-?\d{1,3}(,\d{3})+$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return /^-?\d*\.?\d+$/.test(t) ? Number(t) : NaN;
+}
+function analyzeCsv(text) {
+  const rows = parseCsv(text);
+  if (!rows.length) throw new Error('El archivo está vacío.');
+  const map = rows[0].map(h => HEAD[norm(h)] || null);
+  if (!map.includes('code') || !map.includes('name')) throw new Error('No se encontraron las columnas "codigo" y "nombre" en la primera fila.');
+  const seen = new Map(), out = {fresh: [], exist: [], dup: [], err: []};
+  rows.slice(1).forEach((r, k) => {
+    const line = k + 2, p = {code: '', name: '', desc: ''}; let price = '', stock = '';
+    map.forEach((key, j) => { const v = (r[j] ?? '').trim(); if (key === 'price') price = v; else if (key === 'stock') stock = v; else if (key) p[key] = v; });
+    if (!p.code) return out.err.push({line, code: '', msg: 'Falta el código'});
+    if (!p.name) return out.err.push({line, code: p.code, msg: 'Falta el nombre'});
+    const pr = parseNum(price), st = parseNum(stock);
+    if (isNaN(pr) || pr < 0) return out.err.push({line, code: p.code, msg: `Valor no válido: "${price}"`});
+    if (isNaN(st) || !Number.isInteger(st)) return out.err.push({line, code: p.code, msg: `Unidades no válidas: "${stock}"`});
+    if (seen.has(p.code)) return out.dup.push({line, code: p.code, msg: `Código repetido (ya aparece en la línea ${seen.get(p.code)})`});
+    seen.set(p.code, line);
+    const prod = {...p, price: pr, stock: st};
+    (products.has(p.code) ? out.exist : out.fresh).push(prod);
+  });
+  return out;
+}
+let pending = null;
+function updateImpBtn() {
+  if (!pending) return;
+  const n = pending.fresh.length + ($('#impForm').exist.value === 'update' ? pending.exist.length : 0);
+  $('#impGo').textContent = n ? `Importar ${n} producto${n === 1 ? '' : 's'}` : 'Nada que importar';
+  $('#impGo').disabled = !n;
+}
+$('#impBtn').onclick = () => { if (!db) { setStatus('Sin conexión a la base de datos: no se puede importar.', true); return; } $('#impFile').value = ''; $('#impFile').click(); };
+$('#impFile').addEventListener('change', async () => {
+  const file = $('#impFile').files[0]; if (!file) return;
+  let text;
+  try {
+    const buf = await file.arrayBuffer();
+    try { text = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
+    pending = analyzeCsv(text);
+  } catch (e) { setStatus('No se pudo leer el CSV: ' + (e.message || e), true); return; }
+  $('#impFileName').textContent = file.name;
+  $('#iNew').textContent = pending.fresh.length; $('#iExist').textContent = pending.exist.length;
+  $('#iDup').textContent = pending.dup.length; $('#iErr').textContent = pending.err.length;
+  $('#existOpts').hidden = !pending.exist.length;
+  const issues = [...pending.dup, ...pending.err].sort((a, b) => a.line - b.line);
+  const ex = pending.exist.map(p => ({line: '', code: p.code, msg: 'Ya existe en el inventario: ' + (products.get(p.code)?.name || '')}));
+  const all = issues.concat(ex);
+  $('#impIssues').hidden = !all.length;
+  $('#impIssues').innerHTML = all.length ? `<table><thead><tr><th>Línea</th><th>Código</th><th>Detalle</th></tr></thead><tbody>${all.slice(0, 300).map(x => `<tr><td>${esc(x.line)}</td><td>${esc(x.code)}</td><td>${esc(x.msg)}</td></tr>`).join('')}</tbody></table>` : '';
+  $('#impErr').textContent = issues.length ? 'Las filas repetidas o con errores no se importarán.' : '';
+  $('#impForm').exist.value = 'skip';
+  $('#impCancel').textContent = 'Cancelar';
+  updateImpBtn();
+  $('#impDlg').showModal();
+});
+$('#existOpts').addEventListener('change', updateImpBtn);
+$('#impCancel').onclick = () => { pending = null; $('#impDlg').close(); };
+$('#impForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!pending || !db) return;
+  const now = Date.now();
+  const list = pending.fresh.concat($('#impForm').exist.value === 'update' ? pending.exist : []).map(p => ({...p, updated: now}));
+  $('#impGo').disabled = true; $('#impCancel').disabled = true;
+  let ok = 0; const fails = [];
+  for (let i = 0; i < list.length; i += 20) {
+    const chunk = list.slice(i, i + 20);
+    const res = await Promise.allSettled(chunk.map(saveProduct));
+    res.forEach((r, j) => { if (r.status === 'fulfilled') { ok++; products.set(chunk[j].code, chunk[j]); } else fails.push(chunk[j].code); });
+    $('#impGo').textContent = `Guardando… ${ok + fails.length}/${list.length}`;
+  }
+  $('#impCancel').disabled = false; pending = null;
+  renderStats(); renderList();
+  if (fails.length) { $('#impCancel').textContent = 'Cerrar'; $('#impErr').textContent = `Se importaron ${ok}; fallaron ${fails.length}: ${fails.slice(0, 10).join(', ')}${fails.length > 10 ? '…' : ''}`; $('#impGo').textContent = 'Listo'; return; }
+  $('#impDlg').close();
+  setNote(`Importación completa: ${ok} producto${ok === 1 ? '' : 's'} guardado${ok === 1 ? '' : 's'}.`);
+});
 
 // ---------- Connect ----------
 renderAll();
@@ -317,10 +496,13 @@ const timer = setTimeout(() => setStatus('Tardando en cargar el inventario… re
     clearTimeout(timer);
     const m = new Map();
     for (const d of snap.docs) { const p = d.data(); if (p && p.code) m.set(p.code, {...p}); }
+    const before = current && JSON.stringify(products.get(current));
     products = m;
-    setStatus('Inventario sincronizado · ' + new Date().toLocaleTimeString('es-CO', {hour: '2-digit', minute: '2-digit'}));
+    if (Date.now() < noteUntil) setStatus(note);
+    else setStatus('Inventario sincronizado · ' + new Date().toLocaleTimeString('es-CO', {hour: '2-digit', minute: '2-digit'}));
     renderStats(); renderList();
-    if (!$('#result').contains(document.activeElement)) renderResult();
+    // Re-render the shown product only if it changed (e.g. from another device), so the "Guardado" message stays visible.
+    if (current && JSON.stringify(products.get(current)) !== before && !$('#result').contains(document.activeElement)) renderResult();
   }, err => { clearTimeout(timer); setStatus('Error al leer el inventario: ' + (err.message || err), true); });
 })();
 }
