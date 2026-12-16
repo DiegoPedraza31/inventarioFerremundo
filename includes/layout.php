@@ -62,9 +62,6 @@ try { if (sessionStorage.getItem('menuVisto')) document.documentElement.classLis
   </main>
 </div>
 
-<datalist id="codigos">
-  <?php foreach ($todos as $p): ?><option value="<?= e($p['codigo']) ?>"><?= e($p['nombre']) ?> (<?= (int)$p['stock'] ?>)</option><?php endforeach; ?>
-</datalist>
 <datalist id="categorias">
   <?php foreach ($categorias as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?>
 </datalist>

@@ -10,7 +10,11 @@
   <form method="post" class="escaner" id="formEscaner" autocomplete="off">
     <?= ocultos('consultar', ['q' => $q]) ?>
     <div class="fila">
-      <input name="codigo" id="codigo" class="grande" list="codigos" placeholder="Escanea o escribe un código" aria-label="Código de barras" autofocus>
+      <div class="buscador">
+        <input name="codigo" id="codigo" class="grande" placeholder="Escanea o escribe un código o nombre" aria-label="Código de barras o nombre" autofocus
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias" data-sugerir>
+        <ul class="sugerencias" id="sugerencias" role="listbox" hidden></ul>
+      </div>
       <button class="pri">Consultar</button>
       <label class="boton capturar" title="Toma una foto al código de barras">📷 Capturar producto<input type="file" accept="image/*" capture="environment" class="oculto captura" aria-label="Capturar producto con la cámara"></label>
     </div>
@@ -70,3 +74,7 @@
   </div>
 </section>
 <?php require __DIR__ . '/_editar.php'; ?>
+<script type="application/json" id="productosJson"><?= json_encode(array_map(fn($p) => [
+    'c' => $p['codigo'], 'n' => $p['nombre'], 'k' => $p['categoria'], 's' => (int)$p['stock'], 'p' => dinero($p['precio']),
+], $todos), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+<script>window.STOCK_BAJO = <?= (int)$bajo ?>;</script>

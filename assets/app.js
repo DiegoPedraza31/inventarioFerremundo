@@ -102,6 +102,86 @@
     }
   });
 
+  // ---------- Sugerencias al escribir en Consultar ----------
+  // Lista propia (no la del navegador): nombre, código, categoría, precio y stock.
+  // No aparece durante un escaneo de pistola (teclas muy rápidas) y Enter solo elige
+  // una sugerencia si se marcó con las flechas o el mouse.
+  const sinTildes = t => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  let sug = {lista: [], activo: -1, tiempos: [], temporizador: null};
+  const productos = () => { const j = $('#productosJson'); return j ? (j._datos ??= JSON.parse(j.textContent)) : []; };
+  const resaltar = (texto, q) => {
+    const i = sinTildes(texto).indexOf(q);
+    if (!q || i < 0) return esc(texto);
+    return esc(texto.slice(0, i)) + '<mark>' + esc(texto.slice(i, i + q.length)) + '</mark>' + esc(texto.slice(i + q.length));
+  };
+  function esc(t) { return String(t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
+  function cerrarSug() {
+    const ul = $('#sugerencias'), inp = $('[data-sugerir]');
+    if (ul) { ul.hidden = true; ul.innerHTML = ''; }
+    if (inp) { inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
+    sug.lista = []; sug.activo = -1;
+  }
+  function mostrarSug(inp) {
+    const ul = $('#sugerencias'), q = sinTildes(inp.value.trim());
+    if (!ul || !q) return cerrarSug();
+    const bajo = window.STOCK_BAJO ?? 5;
+    const puntaje = p => {
+      const c = sinTildes(p.c), n = sinTildes(p.n), k = sinTildes(p.k);
+      if (c === q) return 0; if (c.startsWith(q)) return 1; if (n.startsWith(q)) return 2;
+      if (n.includes(q)) return 3; if (c.includes(q)) return 4; if (k.includes(q)) return 5; return -1;
+    };
+    sug.lista = productos().map(p => [puntaje(p), p]).filter(([x]) => x >= 0)
+      .sort((a, b) => a[0] - b[0] || a[1].n.localeCompare(b[1].n, 'es')).slice(0, 30).map(([, p]) => p);
+    sug.activo = -1;
+    ul.innerHTML = sug.lista.length ? sug.lista.map((p, i) => `<li role="option" id="sug${i}" data-i="${i}" aria-selected="false">
+        <span class="sn">${resaltar(p.n, q)}</span>
+        <span class="sc">${resaltar(p.c, q)}</span>
+        <span class="sd"><span class="cat">${resaltar(p.k, q)}</span><b>${esc(p.p)}</b><span class="insignia ${p.s <= bajo ? 'baja' : ''}">${esc(p.s.toLocaleString('es-CO'))}</span></span>
+      </li>`).join('') : '<li class="vacia" aria-disabled="true">Sin coincidencias. Pulsa Consultar para buscar este código.</li>';
+    ul.hidden = false;
+    inp.setAttribute('aria-expanded', 'true');
+  }
+  function marcar(i) {
+    const ul = $('#sugerencias'), inp = $('[data-sugerir]');
+    if (!sug.lista.length) return;
+    sug.activo = (i + sug.lista.length) % sug.lista.length;
+    ul.querySelectorAll('li[role=option]').forEach((li, k) => li.setAttribute('aria-selected', k === sug.activo));
+    const li = $('#sug' + sug.activo); li.scrollIntoView({block: 'nearest'});
+    inp.setAttribute('aria-activedescendant', li.id);
+  }
+  function elegir(i) {
+    const p = sug.lista[i], inp = $('[data-sugerir]');
+    if (!p) return;
+    inp.value = p.c;
+    cerrarSug();
+    $('#formEscaner').requestSubmit();
+  }
+  document.addEventListener('input', e => {
+    if (!e.target.matches('[data-sugerir]')) return;
+    const ahora = performance.now();
+    sug.tiempos.push(ahora); sug.tiempos = sug.tiempos.slice(-4);
+    clearTimeout(sug.temporizador);
+    // Si las últimas teclas llegaron muy rápido es la pistola: no se muestra la lista
+    const rapido = sug.tiempos.length >= 3 && (sug.tiempos.at(-1) - sug.tiempos[0]) / (sug.tiempos.length - 1) < 35;
+    if (rapido) { cerrarSug(); return; }
+    sug.temporizador = setTimeout(() => mostrarSug(e.target), 120);
+  });
+  document.addEventListener('keydown', e => {
+    if (!e.target.matches || !e.target.matches('[data-sugerir]')) return;
+    const abierta = !$('#sugerencias').hidden && sug.lista.length;
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (!abierta) mostrarSug(e.target); marcar(sug.activo + 1); }
+    else if (e.key === 'ArrowUp' && abierta) { e.preventDefault(); marcar(sug.activo - 1); }
+    else if (e.key === 'Escape' && !$('#sugerencias').hidden) { e.preventDefault(); cerrarSug(); }
+    else if (e.key === 'Enter') { clearTimeout(sug.temporizador); if (abierta && sug.activo >= 0) { e.preventDefault(); elegir(sug.activo); } else cerrarSug(); }
+  });
+  // mousedown para que el clic no le quite el foco a la caja antes de elegir
+  document.addEventListener('mousedown', e => {
+    const li = e.target.closest('#sugerencias li[role=option]');
+    if (li) { e.preventDefault(); elegir(+li.dataset.i); return; }
+    if (!e.target.closest('.buscador')) cerrarSug();
+  });
+  document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('[data-sugerir]')) setTimeout(() => { if (document.activeElement !== e.target) cerrarSug(); }, 150); });
+
   // ---------- Lector de códigos con el foco fuera de las cajas ----------
   // Los lectores escriben muy rápido y terminan con Enter.
   let buf = '', ultimo = 0;
