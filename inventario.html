@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario</title>
+<meta name="claude:search" content="Aplicación de inventario que funciona con un lector de códigos de barras USB o Bluetooth. Al escanear un código muestra el producto con su nombre, descripción, valor y unidades en stock, o permite crearlo si no existe. Tiene modos de entrada y salida de mercancía, lista de productos con búsqueda y valor total del inventario. Estilo tablero de horarios suizo, blanco y negro con acento rojo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#9a9a9a);--line:light-dark(#111,#f2f2f2);--soft:light-dark(#f1f1f1,#1b1b1b);--red:#e4002b;--ok:light-dark(#0a7a3a,#3ccf7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{border-top:8px solid var(--ink);padding:20px 0 8px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:800;font-stretch:112%}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stats div{font-size:13px;color:var(--mut)}
+.stats b{display:block;font-size:26px;color:var(--ink);font-stretch:112%;line-height:1.1}
+#status{font-size:14px;color:var(--mut);margin:6px 0 0}
+#status.err{color:var(--red)}
+.scan{background:var(--ink);color:var(--bg);margin-top:16px}
+.scan .wrap{padding-top:24px;padding-bottom:24px;display:grid;gap:14px}
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.modes button{background:transparent;color:var(--bg);border:2px solid var(--bg);opacity:.75}
+.modes button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;opacity:1}
+.scanrow{display:flex;gap:10px;flex-wrap:wrap}
+#code{flex:1 1 260px;font:700 clamp(22px,4vw,34px)/1.1 Archivo,sans-serif;font-stretch:112%;padding:14px 16px;border:3px solid var(--bg);background:var(--bg);color:var(--ink);border-radius:0;letter-spacing:.02em}
+#code:focus{outline:4px solid var(--red);outline-offset:2px}
+.hint{font-size:14px;opacity:.8;margin:0}
+button{font:600 16px Archivo,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:0}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.dark{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#result{padding:28px 0;border-bottom:4px solid var(--ink);min-height:200px}
+.empty{color:var(--mut);font-size:18px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:start}
+.card .code{font-size:14px;color:var(--mut);letter-spacing:.04em}
+.card h2{font-size:clamp(28px,4.5vw,44px);line-height:1.05;margin:4px 0 8px;font-stretch:112%}
+.card p{margin:0 0 12px;max-width:65ch}
+.big{display:flex;gap:28px;flex-wrap:wrap}
+.big div{font-size:14px;color:var(--mut)}
+.big b{display:block;font-size:clamp(40px,8vw,72px);line-height:1;color:var(--ink);font-stretch:112%;font-weight:800}
+.big b.low{color:var(--red)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.flash{display:inline-block;background:var(--red);color:#fff;font-weight:700;padding:4px 10px;margin-bottom:10px}
+.flash.ok{background:var(--ok)}
+.notfound h2{color:var(--red)}
+section.list{padding:28px 0 60px}
+.listhead{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
+.listhead h3{font-size:28px;margin:0;font-stretch:112%}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+input,textarea{font:16px Archivo,sans-serif;padding:10px 12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0;width:100%}
+#q{width:260px;max-width:100%}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:8px}
+td{padding:10px 8px;border-bottom:1px solid var(--soft);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+td small{display:block;color:var(--mut)}
+.low{color:var(--red);font-weight:700}
+dialog{border:4px solid var(--ink);padding:0;background:var(--bg);color:var(--ink);width:min(560px,94vw);border-radius:0}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog form{padding:22px;display:grid;gap:12px}
+dialog h3{margin:0;font-size:26px;font-stretch:112%}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.dlgacts{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:6px}
+.dlgacts span{display:flex;gap:8px;flex-wrap:wrap}
+.ferr{color:var(--red);font-size:14px;margin:0;min-height:1em}
+#csvbox{display:none;margin-top:12px}
+#csvbox textarea{height:160px;font-size:13px}
+@media(max-width:600px){.card{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.hide-s{display:none}}
+@media(prefers-reduced-motion:no-preference){.flash{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.9);opacity:0}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Inventario</h1>
+    <div class="stats">
+      <div><b id="sProd">0</b>productos</div>
+      <div><b id="sUnits">0</b>unidades</div>
+      <div><b id="sVal">$0</b>valor total</div>
+    </div>
+  </div>
+  <div class="wrap"><p id="status">Conectando…</p></div>
+</header>
+
+<section class="scan">
+  <div class="wrap">
+    <div class="modes" role="group" aria-label="Modo de escaneo">
+      <button type="button" data-mode="ver" aria-pressed="true">Consultar</button>
+      <button type="button" data-mode="in" aria-pressed="false">Entrada +1</button>
+      <button type="button" data-mode="out" aria-pressed="false">Salida −1</button>
+    </div>
+    <form class="scanrow" id="scanForm" autocomplete="off">
+      <input id="code" inputmode="numeric" placeholder="Escanea o escribe un código" aria-label="Código de barras" autofocus>
+      <button class="pri" type="submit">Buscar</button>
+      <button type="button" id="newBtn">+ Nuevo producto</button>
+    </form>
+    <p class="hint" id="hint">Apunta el lector a un código de barras: se busca solo. Funciona aunque el cursor no esté en la caja.</p>
+  </div>
+</section>
+
+<div class="wrap">
+  <div id="result"><p class="empty">Escanea un producto para ver su información.</p></div>
+
+  <section class="list">
+    <div class="listhead">
+      <h3>Productos</h3>
+      <div class="tools">
+        <input id="q" type="search" placeholder="Buscar nombre o código" aria-label="Buscar en la lista">
+        <button type="button" id="csvBtn">Exportar CSV</button>
+      </div>
+    </div>
+    <div id="csvbox">
+      <textarea id="csv" readonly aria-label="CSV del inventario"></textarea>
+      <div class="acts"><button type="button" class="dark" id="copyCsv">Copiar</button><button type="button" id="closeCsv">Cerrar</button></div>
+    </div>
+    <table>
+      <thead><tr><th>Producto</th><th class="hide-s">Código</th><th class="n">Valor</th><th class="n">Stock</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="noRows">Aún no hay productos. Escanea un código o pulsa “Nuevo producto”.</p>
+  </section>
+</div>
+
+<dialog id="dlg">
+  <form id="pform" method="dialog" autocomplete="off">
+    <h3 id="dlgTitle">Nuevo producto</h3>
+    <label>Código de barras<input id="fCode" required></label>
+    <label>Nombre<input id="fName" required></label>
+    <label>Descripción<textarea id="fDesc" rows="3"></textarea></label>
+    <div class="two">
+      <label>Valor unitario<input id="fPrice" type="number" min="0" step="any" inputmode="decimal" value="0"></label>
+      <label>Unidades en stock<input id="fStock" type="number" step="1" inputmode="numeric" value="0"></label>
+    </div>
+    <p class="ferr" id="ferr"></p>
+    <div class="dlgacts">
+      <span><button type="button" id="delBtn">Eliminar</button></span>
+      <span><button type="button" id="cancelBtn">Cancelar</button><button type="submit" class="pri" id="saveBtn">Guardar</button></span>
+    </div>
+  </form>
+</dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '$' + Number(n || 0).toLocaleString('es-CO', {maximumFractionDigits: 2});
+const idOf = code => encodeURIComponent(code.trim()).replace(/\./g, '%2E');
+const LOW = 3;
+
+let db = null, products = new Map(), mode = 'ver', editing = null, current = null, delArmed = false;
+
+function setStatus(t, err) { const s = $('#status'); s.textContent = t; s.classList.toggle('err', !!err); }
+
+// ---------- Rendering ----------
+function renderStats() {
+  let u = 0, v = 0;
+  for (const p of products.values()) { u += +p.stock || 0; v += (+p.stock || 0) * (+p.price || 0); }
+  $('#sProd').textContent = products.size.toLocaleString('es-CO');
+  $('#sUnits').textContent = u.toLocaleString('es-CO');
+  $('#sVal').textContent = money(v);
+}
+function renderList() {
+  const q = $('#q').value.trim().toLowerCase();
+  const list = [...products.values()]
+    .filter(p => !q || (p.name || '').toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q))
+    .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'));
+  $('#rows').innerHTML = list.map(p => `<tr data-code="${esc(p.code)}"><td><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></td><td class="hide-s">${esc(p.code)}</td><td class="n">${esc(money(p.price))}</td><td class="n ${(+p.stock || 0) <= LOW ? 'low' : ''}">${esc(p.stock)}</td></tr>`).join('');
+  $('#noRows').style.display = products.size ? 'none' : '';
+}
+function renderResult(flash, flashOk) {
+  const r = $('#result');
+  if (!current) { r.innerHTML = '<p class="empty">Escanea un producto para ver su información.</p>'; return; }
+  const p = products.get(current);
+  if (!p) {
+    r.innerHTML = `<div class="notfound">${flash ? `<span class="flash">${esc(flash)}</span>` : ''}<div class="code">CÓDIGO ${esc(current)}</div><h2>Producto no registrado</h2><p>Este código no está en tu inventario.</p><div class="acts"><button class="pri" id="createHere">Crear producto con este código</button></div></div>`;
+    $('#createHere').onclick = () => openForm(null, current);
+    return;
+  }
+  const st = +p.stock || 0;
+  r.innerHTML = `<div class="card"><div>${flash ? `<span class="flash ${flashOk ? 'ok' : ''}">${esc(flash)}</span>` : ''}<div class="code">CÓDIGO ${esc(p.code)}</div><h2>${esc(p.name)}</h2><p>${esc(p.desc) || '<span style="color:var(--mut)">Sin descripción</span>'}</p>
+    <div class="acts"><button class="dark" data-adj="-1">−1</button><button class="dark" data-adj="1">+1</button><button data-adj="ask">Ajustar cantidad…</button><button id="editHere">Editar</button></div></div>
+    <div class="big"><div><b class="${st <= LOW ? 'low' : ''}">${esc(st)}</b>en stock</div><div><b>${esc(money(p.price))}</b>valor unitario</div></div></div>
+    <div id="adjBox" style="display:none;margin-top:14px" class="acts"><input id="adjN" type="number" step="1" style="width:140px" aria-label="Cantidad a sumar o restar" placeholder="ej. 12 o -5"><button class="pri" id="adjGo">Aplicar</button></div>`;
+  r.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => {
+    if (b.dataset.adj === 'ask') { $('#adjBox').style.display = 'flex'; $('#adjN').focus(); return; }
+    adjust(p.code, +b.dataset.adj);
+  });
+  $('#editHere').onclick = () => openForm(p);
+  $('#adjGo').onclick = () => { const n = parseInt($('#adjN').value, 10); if (n) adjust(p.code, n); };
+  $('#adjN').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#adjGo').click(); } };
+}
+function renderAll() { renderStats(); renderList(); renderResult(); }
+
+// ---------- Data ----------
+async function saveProduct(p) { await db.doc('products/' + idOf(p.code)).set(p); }
+async function adjust(code, delta) {
+  const p = products.get(code); if (!p || !db) return;
+  const stock = (+p.stock || 0) + delta;
+  try {
+    await db.doc('products/' + idOf(code)).update({stock, updated: Date.now()});
+    products.set(code, {...p, stock});
+    current = code; renderStats(); renderList();
+    renderResult((delta > 0 ? '+' : '') + delta + ' unidades → ' + stock, delta > 0);
+  } catch (e) { setStatus('No se pudo guardar: ' + (e.message || e), true); }
+}
+
+function lookup(raw) {
+  const code = raw.trim(); if (!code) return;
+  current = code;
+  const p = products.get(code);
+  if (p && mode === 'in') return adjust(code, 1);
+  if (p && mode === 'out') return adjust(code, -1);
+  if (!p) beep();
+  renderResult(p ? null : 'No encontrado');
+  if (!p && mode !== 'ver') openForm(null, code);
+}
+function beep() {
+  try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.frequency.value = 330; o.connect(a.destination); o.start(); o.stop(a.currentTime + .15); } catch (e) {}
+}
+
+// ---------- Form ----------
+function openForm(p, code) {
+  editing = p ? p.code : null; delArmed = false;
+  $('#dlgTitle').textContent = p ? 'Editar producto' : 'Nuevo producto';
+  $('#fCode').value = p ? p.code : (code || '');
+  $('#fCode').readOnly = !!p;
+  $('#fName').value = p ? p.name : '';
+  $('#fDesc').value = p ? p.desc || '' : '';
+  $('#fPrice').value = p ? p.price : 0;
+  $('#fStock').value = p ? p.stock : 0;
+  $('#ferr').textContent = '';
+  $('#delBtn').style.display = p ? '' : 'none';
+  $('#delBtn').textContent = 'Eliminar';
+  $('#dlg').showModal();
+  ($('#fCode').value ? $('#fName') : $('#fCode')).focus();
+}
+$('#pform').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!db) { $('#ferr').textContent = 'Sin conexión a la base de datos.'; return; }
+  const code = $('#fCode').value.trim(), name = $('#fName').value.trim();
+  if (!code || !name) { $('#ferr').textContent = 'Código y nombre son obligatorios.'; return; }
+  if (!editing && products.has(code)) { $('#ferr').textContent = 'Ya existe un producto con ese código.'; return; }
+  const p = {code, name, desc: $('#fDesc').value.trim(), price: Math.max(0, parseFloat($('#fPrice').value) || 0), stock: parseInt($('#fStock').value, 10) || 0, updated: Date.now()};
+  $('#saveBtn').disabled = true;
+  try {
+    await saveProduct(p);
+    products.set(code, p); current = code;
+    $('#dlg').close(); renderStats(); renderList(); renderResult(editing ? 'Guardado' : 'Producto creado', true);
+  } catch (err) { $('#ferr').textContent = 'No se pudo guardar: ' + (err.message || err); }
+  $('#saveBtn').disabled = false;
+});
+// Scanner inside the code field: Enter jumps to name instead of submitting
+$('#fCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#fName').focus(); } });
+$('#cancelBtn').onclick = () => $('#dlg').close();
+$('#delBtn').onclick = async () => {
+  if (!delArmed) { delArmed = true; $('#delBtn').textContent = '¿Seguro? Pulsa otra vez'; $('#delBtn').classList.add('pri'); return; }
+  try {
+    await db.doc('products/' + idOf(editing)).delete();
+    products.delete(editing); $('#dlg').close(); renderAll();
+  } catch (err) { $('#ferr').textContent = 'No se pudo eliminar: ' + (err.message || err); }
+  $('#delBtn').classList.remove('pri');
+};
+$('#dlg').addEventListener('close', () => { $('#delBtn').classList.remove('pri'); setTimeout(() => $('#code').focus(), 0); });
+
+// ---------- Scanner input ----------
+$('#scanForm').addEventListener('submit', e => { e.preventDefault(); lookup($('#code').value); $('#code').select(); });
+$('#newBtn').onclick = () => openForm(null, $('#code').value.trim());
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#hint').textContent = {ver: 'Modo consulta: escanea para ver el producto.', in: 'Modo entrada: cada escaneo suma 1 unidad. Si el código no existe, se abre el formulario.', out: 'Modo salida: cada escaneo resta 1 unidad.'}[mode];
+  $('#code').focus();
+});
+// Global capture: scanners type very fast and end with Enter. Catch it when focus is outside any field.
+let buf = '', last = 0;
+document.addEventListener('keydown', e => {
+  const t = e.target, typing = t.closest && t.closest('input,textarea,dialog,select');
+  if (typing) return;
+  const now = performance.now();
+  if (now - last > 80) buf = '';
+  last = now;
+  if (e.key === 'Enter' && buf.length >= 3) { e.preventDefault(); $('#code').value = buf; lookup(buf); buf = ''; return; }
+  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) buf += e.key;
+});
+
+$('#q').addEventListener('input', renderList);
+$('#rows').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-code]'); if (!tr) return;
+  current = tr.dataset.code; renderResult(); window.scrollTo({top: 0, behavior: 'smooth'});
+});
+
+// ---------- CSV ----------
+$('#csvBtn').onclick = () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = [['codigo', 'nombre', 'descripcion', 'valor', 'stock'].join(',')]
+    .concat([...products.values()].map(p => [p.code, p.name, p.desc, p.price, p.stock].map(q).join(',')));
+  $('#csv').value = lines.join('\n'); $('#csvbox').style.display = 'block';
+};
+$('#copyCsv').onclick = async () => { try { await navigator.clipboard.writeText($('#csv').value); $('#copyCsv').textContent = 'Copiado'; } catch (e) { $('#csv').select(); $('#copyCsv').textContent = 'Selecciona y copia (Ctrl+C)'; } };
+$('#closeCsv').onclick = () => { $('#csvbox').style.display = 'none'; $('#copyCsv').textContent = 'Copiar'; };
+
+// ---------- Connect ----------
+renderAll();
+const timer = setTimeout(() => setStatus('Tardando en cargar el inventario… revisa tu conexión.', true), 10000);
+(async () => {
+  try { db = window.claude && await window.claude.use('db'); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); setStatus('No hay acceso a la base de datos. Inicia sesión en claude.ai para usar el inventario.', true); return; }
+  db.collection('products').onSnapshot(snap => {
+    clearTimeout(timer);
+    const m = new Map();
+    for (const d of snap.docs) { const p = d.data(); if (p && p.code) m.set(p.code, {...p}); }
+    products = m;
+    setStatus('Inventario sincronizado · ' + new Date().toLocaleTimeString('es-CO', {hour: '2-digit', minute: '2-digit'}));
+    renderStats(); renderList();
+    if (!$('#result').contains(document.activeElement)) renderResult();
+  }, err => { clearTimeout(timer); setStatus('Error al leer el inventario: ' + (err.message || err), true); });
+})();
+}
+</script>
+</body>
+</html>
