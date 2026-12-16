@@ -152,7 +152,11 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => '$' + Number(n || 0).toLocaleString('es-CO', {maximumFractionDigits: 2});
-const idOf = code => encodeURIComponent(code.trim()).replace(/\./g, '%2E');
+// Document ids may only hold letters, digits and _ - : @ + (plus . and ~, which we escape).
+// Any other character is stored as ~HH (its UTF-8 bytes), so codes like "TOR-1/4", "ABC 123" or "TUB.1.5" work.
+const idOf = code => [...new TextEncoder().encode(code.trim())]
+  .map(b => /[A-Za-z0-9_\-:@+]/.test(String.fromCharCode(b)) ? String.fromCharCode(b) : '~' + b.toString(16).toUpperCase().padStart(2, '0'))
+  .join('');
 const LOW = 3;
 
 let db = null, products = new Map(), mode = 'ver', editing = null, current = null, delArmed = false;
@@ -177,7 +181,7 @@ function renderList() {
 }
 function renderResult(flash, flashOk) {
   const r = $('#result');
-  if (!current) { r.innerHTML = '<p class="empty">Escanea un producto para ver su información.</p>'; return; }
+  if (!current) { r.innerHTML = (flash ? `<span class="flash ${flashOk ? 'ok' : ''}">${esc(flash)}</span>` : '') + '<p class="empty">Escanea un producto para ver su información.</p>'; return; }
   const p = products.get(current);
   if (!p) {
     r.innerHTML = `<div class="notfound">${flash ? `<span class="flash">${esc(flash)}</span>` : ''}<div class="code">CÓDIGO ${esc(current)}</div><h2>Producto no registrado</h2><p>Este código no está en tu inventario.</p><div class="acts"><button class="pri" id="createHere">Crear producto con este código</button></div></div>`;
@@ -204,6 +208,7 @@ async function saveProduct(p) { await db.doc('products/' + idOf(p.code)).set(p);
 async function adjust(code, delta) {
   const p = products.get(code); if (!p || !db) return;
   const stock = (+p.stock || 0) + delta;
+  if (stock < 0) { current = code; renderResult('Sin stock suficiente: hay ' + (+p.stock || 0), false); beep(); return; }
   try {
     await db.doc('products/' + idOf(code)).update({stock, updated: Date.now()});
     products.set(code, {...p, stock});
@@ -264,7 +269,7 @@ $('#delBtn').onclick = async () => {
   if (!delArmed) { delArmed = true; $('#delBtn').textContent = '¿Seguro? Pulsa otra vez'; $('#delBtn').classList.add('pri'); return; }
   try {
     await db.doc('products/' + idOf(editing)).delete();
-    products.delete(editing); $('#dlg').close(); renderAll();
+    products.delete(editing); current = null; $('#dlg').close(); renderStats(); renderList(); renderResult('Producto eliminado', true);
   } catch (err) { $('#ferr').textContent = 'No se pudo eliminar: ' + (err.message || err); }
   $('#delBtn').classList.remove('pri');
 };
@@ -317,10 +322,12 @@ const timer = setTimeout(() => setStatus('Tardando en cargar el inventario… re
     clearTimeout(timer);
     const m = new Map();
     for (const d of snap.docs) { const p = d.data(); if (p && p.code) m.set(p.code, {...p}); }
+    const before = current && JSON.stringify(products.get(current));
     products = m;
     setStatus('Inventario sincronizado · ' + new Date().toLocaleTimeString('es-CO', {hour: '2-digit', minute: '2-digit'}));
     renderStats(); renderList();
-    if (!$('#result').contains(document.activeElement)) renderResult();
+    // Re-render the shown product only if it changed (e.g. from another device), so the "Guardado" message stays visible.
+    if (current && JSON.stringify(products.get(current)) !== before && !$('#result').contains(document.activeElement)) renderResult();
   }, err => { clearTimeout(timer); setStatus('Error al leer el inventario: ' + (err.message || err), true); });
 })();
 }
