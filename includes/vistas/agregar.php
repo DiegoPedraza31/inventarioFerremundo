@@ -31,7 +31,7 @@
     <input name="codigo" id="nuevoCodigo" placeholder="Código" required maxlength="64" value="<?= e($form['codigo'] ?? '') ?>" aria-label="Código">
     <input name="nombre" placeholder="Nombre del producto" required maxlength="200" value="<?= e($form['nombre'] ?? '') ?>" aria-label="Nombre del producto" <?= ($form['codigo'] ?? '') !== '' ? 'autofocus' : '' ?>>
     <input name="categoria" placeholder="Categoría" maxlength="100" list="categorias" value="<?= e($form['categoria'] ?? '') ?>" aria-label="Categoría">
-    <input name="precio" placeholder="Precio (IVA incl.)" inputmode="decimal" value="<?= e($form['precio'] ?? '') ?>" aria-label="Precio con IVA incluido">
+    <input name="precio" placeholder="Precio (IVA incl.)" inputmode="decimal" required pattern="\s*\$?\s*[0-9][0-9.,]*\s*" title="Escribe el precio, por ejemplo 28500 o 28.500" value="<?= e($form['precio'] ?? '') ?>" aria-label="Precio con IVA incluido">
     <input name="stock" placeholder="Stock" inputmode="numeric" value="<?= e($form['stock'] ?? '') ?>" aria-label="Stock">
     <button class="pri">Agregar</button>
     <textarea name="descripcion" rows="2" placeholder="Descripción (opcional)" aria-label="Descripción" class="desc"><?= e($form['descripcion'] ?? '') ?></textarea>

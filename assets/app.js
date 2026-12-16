@@ -182,6 +182,28 @@
   });
   document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('[data-sugerir]')) setTimeout(() => { if (document.activeElement !== e.target) cerrarSug(); }, 150); });
 
+  // ---------- Precio obligatorio y mayor que 0 ----------
+  const MSG_PRECIO = 'Pon el precio del producto (mayor que 0), por ejemplo 28500 o 28.500.';
+  function revisarPrecio(inp) {
+    const t = inp.value.replace(/[\s$]/g, '');
+    // 28.500 o 28,500 son miles; 1.500,50 lleva decimales
+    const n = Number(t.replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'));
+    inp.setCustomValidity(t && n > 0 ? '' : MSG_PRECIO);
+  }
+  document.addEventListener('input', e => { if (e.target.name === 'precio') revisarPrecio(e.target); });
+  // Al pulsar Agregar o Guardar se revisa el precio antes de que el navegador valide el formulario
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button:not([type=button])');
+    const p = b && b.form && b.form.elements.precio;
+    if (p) revisarPrecio(p);
+  }, true);
+  let ultimoInvalido = 0;
+  document.addEventListener('invalid', e => {
+    if (e.target.name === 'precio') revisarPrecio(e.target);
+    if (performance.now() - ultimoInvalido > 400) sonar('error');
+    ultimoInvalido = performance.now();
+  }, true);
+
   // ---------- Lector de códigos con el foco fuera de las cajas ----------
   // Los lectores escriben muy rápido y terminan con Enter.
   let buf = '', ultimo = 0;

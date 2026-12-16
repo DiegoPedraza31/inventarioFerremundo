@@ -43,9 +43,11 @@ function leer_producto(array $in): array
     ];
     if ($p['codigo'] === '' || $p['nombre'] === '') return [$p, 'El código y el nombre son obligatorios.'];
     if (mb_strlen($p['codigo']) > 64) return [$p, 'El código no puede tener más de 64 caracteres.'];
-    $precio = leer_numero($in['precio'] ?? '');
+    $precioTxt = trim((string)($in['precio'] ?? ''));
+    $precio = leer_numero($precioTxt);
     $stock = leer_numero($in['stock'] ?? '');
-    if ($precio === null || $precio < 0) return [$p, 'El precio no es válido.'];
+    if ($precioTxt === '') return [$p, 'El precio es obligatorio.'];
+    if ($precio === null || $precio <= 0) return [$p, 'El precio debe ser un número mayor que 0 (por ejemplo 28500 o 28.500).'];
     if ($stock === null || floor($stock) != $stock) return [$p, 'El stock debe ser un número entero.'];
     $p['precio'] = $precio;
     $p['stock'] = (int)$stock;
