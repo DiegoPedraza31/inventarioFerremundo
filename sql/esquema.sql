@@ -17,3 +17,17 @@ CREATE TABLE IF NOT EXISTS productos (
   KEY idx_nombre (nombre),
   KEY idx_categoria (categoria)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_spanish_ci;
+
+-- Historial de entradas, salidas y ajustes de stock
+CREATE TABLE IF NOT EXISTS movimientos (
+  id          INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  producto_id INT UNSIGNED  NULL,
+  codigo      VARCHAR(64)   NOT NULL,
+  nombre      VARCHAR(200)  NOT NULL,
+  tipo        ENUM('entrada','salida','ajuste') NOT NULL,
+  cantidad    INT           NOT NULL,
+  stock_final INT           NOT NULL,
+  fecha       TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_tipo_fecha (tipo, fecha),
+  CONSTRAINT fk_mov_producto FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_spanish_ci;

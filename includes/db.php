@@ -27,6 +27,8 @@ function db(): PDO
         $pdo->exec("CREATE DATABASE `{$c['db_name']}` CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci");
         $pdo->exec("USE `{$c['db_name']}`");
     }
+    // Misma hora en MySQL y en PHP (para las fechas del historial)
+    $pdo->exec("SET time_zone = '" . date('P') . "'");
     crear_tablas($pdo);
     return $pdo;
 }
@@ -34,6 +36,7 @@ function db(): PDO
 function crear_tablas(PDO $pdo): void
 {
     $sql = file_get_contents(__DIR__ . '/../sql/esquema.sql');
-    // Solo el CREATE TABLE: la base de datos ya está seleccionada
-    if (preg_match('/CREATE TABLE.*?;/s', $sql, $m)) $pdo->exec($m[0]);
+    // Solo los CREATE TABLE: la base de datos ya está seleccionada
+    preg_match_all('/CREATE TABLE.*?;/s', $sql, $m);
+    foreach ($m[0] as $tabla) $pdo->exec($tabla);
 }

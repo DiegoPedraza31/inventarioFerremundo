@@ -3,6 +3,18 @@
   const $ = (s, el = document) => el.querySelector(s);
   const codigo = $('#codigo');
 
+  // Menú lateral en celular: se abre con el botón y se cierra con el velo o con Escape
+  const lateral = $('#lateral'), velo = $('#velo'), abrir = $('#abrirMenu');
+  const menu = abierto => {
+    lateral.classList.toggle('abierto', abierto);
+    velo.hidden = !abierto;
+    abrir.setAttribute('aria-expanded', abierto);
+    if (abierto) lateral.querySelector('nav a').focus();
+  };
+  abrir.addEventListener('click', () => menu(true));
+  velo.addEventListener('click', () => menu(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && lateral.classList.contains('abierto')) menu(false); });
+
   // Los lectores de códigos escriben muy rápido y terminan con Enter.
   // Si el foco no está en ningún campo, capturamos el escaneo y lo mandamos a la caja de código.
   let buf = '', ultimo = 0;
@@ -11,7 +23,7 @@
     const ahora = performance.now();
     if (ahora - ultimo > 80) buf = '';
     ultimo = ahora;
-    if (e.key === 'Enter' && buf.length >= 3) {
+    if (e.key === 'Enter' && buf.length >= 3 && codigo) {
       e.preventDefault();
       codigo.value = buf; buf = '';
       $('#formEscaner').requestSubmit();
@@ -35,7 +47,7 @@
 
   // Editar
   const dlg = $('#dlgEditar');
-  document.querySelectorAll('.btn-editar').forEach(b => b.addEventListener('click', () => {
+  if (dlg) document.querySelectorAll('.btn-editar').forEach(b => b.addEventListener('click', () => {
     const p = JSON.parse(b.dataset.p), f = dlg.querySelector('form');
     for (const k of ['id', 'codigo', 'nombre', 'categoria', 'descripcion', 'stock']) f.elements[k].value = p[k] ?? '';
     const precio = Number(p.precio);
@@ -43,7 +55,7 @@
     dlg.showModal();
     f.elements.nombre.focus();
   }));
-  $('.cerrar', dlg).addEventListener('click', () => dlg.close());
+  if (dlg) $('.cerrar', dlg).addEventListener('click', () => dlg.close());
 
   // Eliminar con confirmación
   document.querySelectorAll('.form-eliminar').forEach(f => f.addEventListener('submit', e => {

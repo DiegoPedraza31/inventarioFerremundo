@@ -16,20 +16,24 @@ La conexión se configura en [`config.php`](config.php): por defecto `root` sin 
 
 ### Qué hace
 
-- **Resumen:** productos, unidades en stock, productos con stock bajo y valor del inventario.
-- **Escanear:** modos Consultar, Entrada +1 y Salida −1. El lector funciona aunque el cursor no esté en la caja. Si el código no existe, se llena el formulario "Agregar producto" con ese código.
-- **Agregar producto:** código, nombre, categoría, precio (IVA incluido) y stock. Los precios aceptan `28500`, `28.500` o `1.500,50`.
-- **Inventario:** búsqueda por código, nombre o categoría; editar, eliminar (pide confirmar) y ajustar cantidades (−1, +1 o cualquier número).
-- **Exportar CSV** (`exportar.php`) e **Importar CSV** con resumen antes de guardar: nuevos, ya existentes (omitir o actualizar), repetidos y con errores.
-- Facturar y Facturas aparecen en el menú como "Pronto".
+El menú lateral entra con una animación "reveal": se desliza y se descubre, y sus opciones aparecen una tras otra. La animación completa se ve una vez por sesión; al cambiar de vista solo se pinta la opción activa en naranja-amarillo. En celular el menú se abre con el botón ☰. Si el sistema tiene activado "reducir movimiento", no hay animaciones.
+
+Tiene tres vistas (`index.php?vista=consultar|agregar|salida`):
+
+- **Consultar:** resumen (productos, unidades, stock bajo, valor del inventario), consulta por código con el lector, ficha del producto con ajustes (−1, +1 o cualquier cantidad), tabla del inventario con búsqueda, Editar, Eliminar y Exportar CSV.
+- **Agregar:** entrada de mercancía (código + cantidad) para productos que ya existen; formulario de producto nuevo (código, nombre, categoría, precio con IVA, stock y descripción); Importar CSV con resumen antes de guardar; tabla de entradas de hoy.
+- **Salida de productos:** código + cantidad para descontar del stock (nunca lo deja por debajo de 0); tabla de salidas de hoy.
+
+En las tres vistas el lector funciona aunque el cursor no esté en la caja. Las entradas, salidas y ajustes quedan guardados en la tabla `movimientos`. Los precios aceptan `28500`, `28.500` o `1.500,50`.
 
 ### Archivos
 
-- `index.php`: página de inventario y acciones (agregar, editar, eliminar, escanear, ajustar, importar).
+- `index.php`: acciones (consultar, entrada, salida, agregar, editar, eliminar, ajustar, importar) y elección de la vista.
 - `exportar.php`: descarga del CSV.
-- `config.php`: datos de conexión.
-- `includes/`: conexión (`db.php`), consultas (`productos.php`), utilidades (`funciones.php`) y la vista HTML.
-- `assets/estilos.css`, `assets/app.js`: estilos y la parte de JavaScript (escáner, diálogo de edición).
+- `config.php`: datos de conexión, stock bajo y zona horaria.
+- `includes/`: conexión (`db.php`), consultas (`productos.php`), utilidades (`funciones.php`), plantilla con el menú (`layout.php`) y las vistas en `includes/vistas/`.
+- `assets/estilos.css`, `assets/app.js`: estilos, animaciones y la parte de JavaScript (lector, menú en celular, diálogo de edición).
+- `sql/esquema.sql`: tablas `productos` y `movimientos`.
 - `img/logo.png`: logo del menú.
 
 ## Versión anterior (Artifact de Claude)

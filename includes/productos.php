@@ -57,6 +57,7 @@ function crear_producto(array $p): void
     $st = db()->prepare('INSERT INTO productos (codigo, nombre, categoria, descripcion, precio, stock)
         VALUES (:codigo, :nombre, :categoria, :descripcion, :precio, :stock)');
     $st->execute($p);
+    if ($p['stock'] > 0) registrar_movimiento(['id' => (int)db()->lastInsertId()] + $p, 'entrada', $p['stock']);
 }
 
 function actualizar_producto(int $id, array $p): void
@@ -71,12 +72,40 @@ function eliminar_producto(int $id): void
     db()->prepare('DELETE FROM productos WHERE id = ?')->execute([$id]);
 }
 
-// Suma o resta unidades sin dejar el stock en negativo. Devuelve el producto actualizado o null si no alcanza.
-function ajustar_stock(int $id, int $delta): ?array
+// Suma o resta unidades sin dejar el stock en negativo y lo anota en el historial.
+// Devuelve el producto actualizado, o null si no alcanza el stock.
+function ajustar_stock(int $id, int $delta, string $tipo): ?array
 {
-    $st = db()->prepare('UPDATE productos SET stock = stock + :d WHERE id = :id AND stock + :d2 >= 0');
+    $pdo = db();
+    $pdo->beginTransaction();
+    $st = $pdo->prepare('UPDATE productos SET stock = stock + :d WHERE id = :id AND stock + :d2 >= 0');
     $st->execute(['d' => $delta, 'd2' => $delta, 'id' => $id]);
-    return $st->rowCount() ? producto_por_id($id) : null;
+    if (!$st->rowCount()) { $pdo->rollBack(); return null; }
+    $p = producto_por_id($id);
+    registrar_movimiento($p, $tipo, $delta);
+    $pdo->commit();
+    return $p;
+}
+
+function registrar_movimiento(array $p, string $tipo, int $cantidad): void
+{
+    db()->prepare('INSERT INTO movimientos (producto_id, codigo, nombre, tipo, cantidad, stock_final) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$p['id'], $p['codigo'], $p['nombre'], $tipo, $cantidad, $p['stock']]);
+}
+
+// Movimientos de hoy de un tipo (entrada o salida), del más reciente al más antiguo
+function movimientos_de_hoy(string $tipo, int $limite = 50): array
+{
+    $st = db()->prepare('SELECT * FROM movimientos WHERE tipo = ? AND fecha >= CURDATE() ORDER BY id DESC LIMIT ' . (int)$limite);
+    $st->execute([$tipo]);
+    return $st->fetchAll();
+}
+
+function unidades_de_hoy(string $tipo): int
+{
+    $st = db()->prepare('SELECT COALESCE(SUM(ABS(cantidad)),0) FROM movimientos WHERE tipo = ? AND fecha >= CURDATE()');
+    $st->execute([$tipo]);
+    return (int)$st->fetchColumn();
 }
 
 function es_duplicado(PDOException $e): bool

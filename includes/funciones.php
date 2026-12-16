@@ -69,7 +69,23 @@ function verificar_token(): void
 
 function volver(array $params = []): never
 {
+    $params = array_filter($params, fn($v) => $v !== '' && $v !== null);
     $q = $params ? '?' . http_build_query($params) : '';
     header('Location: index.php' . $q, true, 303);
     exit;
+}
+
+// Campos ocultos de todo formulario POST: token, acción, vista y extras
+function ocultos(string $accion, array $extra = []): string
+{
+    global $vista;
+    $campos = ['token' => token(), 'accion' => $accion, 'vista' => $vista] + $extra;
+    $html = '';
+    foreach ($campos as $k => $v) $html .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
+    return $html;
+}
+
+function hora($fecha): string
+{
+    return date('g:i a', strtotime((string)$fecha));
 }
