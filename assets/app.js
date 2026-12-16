@@ -170,13 +170,35 @@
       document.head.appendChild(s);
     });
   }
+  // Dibuja la foto en un canvas de máximo 1280 px de lado, opcionalmente girada 90°
+  async function fotoEnCanvas(archivo, girar) {
+    const img = await createImageBitmap(archivo);
+    const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const w = Math.round(img.width * escala), h = Math.round(img.height * escala);
+    const c = document.createElement('canvas');
+    c.width = girar ? h : w; c.height = girar ? w : h;
+    const ctx = c.getContext('2d');
+    if (girar) { ctx.translate(h, 0); ctx.rotate(Math.PI / 2); }
+    ctx.drawImage(img, 0, 0, w, h);
+    return c;
+  }
   async function leerConZxing(archivo) {
     if (!(await cargarZxing())) return undefined;
-    const url = URL.createObjectURL(archivo);
-    try {
-      const r = await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url);
-      return r ? r.getText() : null;
-    } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
+    const Z = window.ZXing, F = Z.BarcodeFormat;
+    const pistas = new Map();
+    pistas.set(Z.DecodeHintType.TRY_HARDER, true);
+    pistas.set(Z.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.QR_CODE]);
+    const lector = new Z.MultiFormatReader();
+    lector.setHints(pistas);
+    for (const girar of [false, true]) {
+      try {
+        const canvas = await fotoEnCanvas(archivo, girar);
+        const fuente = new Z.HTMLCanvasElementLuminanceSource(canvas);
+        const r = lector.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(fuente)));
+        if (r && r.getText()) return r.getText();
+      } catch (e) { /* no encontró código en esta orientación */ }
+    }
+    return null;
   }
   async function leerFoto(input) {
     const archivo = input.files[0];

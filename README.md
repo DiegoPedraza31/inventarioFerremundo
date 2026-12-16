@@ -36,7 +36,7 @@ En las tres vistas el lector funciona aunque el cursor no esté en la caja. Si c
 
 Para que el celular pueda entrar, WAMP tiene en `bin/apache/apache2.4.65/conf/extra/httpd-vhosts.conf` un bloque que abre solo esta carpeta a la red local (192.168.x.x, 10.x.x.x, 172.16–31.x.x), y el Firewall de Windows debe permitir el puerto 81 en redes privadas. El archivo `.htaccess` del proyecto bloquea desde el navegador `.git`, `includes`, `sql`, `pruebas`, `config.php` y el README.
 
-La lectura de la foto usa el lector de códigos que trae el navegador (Chrome en Android). Lee EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39 y QR. Si el navegador no lo tiene (por ejemplo Safari en iPhone), la app intenta usar `assets/js/zxing.min.js` si ese archivo existe.
+La lectura de la foto usa el lector de códigos del navegador cuando está disponible (Chrome solo lo activa en páginas https). Si no está, como al entrar por `http://IP:81`, usa la librería ZXing guardada en `assets/js/zxing.min.js` (`@zxing/library` 0.21.3, licencia Apache-2.0): reduce la foto a 1280 px y, si no lee, la prueba girada 90°. Lee EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39 y QR.
 
 ### Archivos
 
