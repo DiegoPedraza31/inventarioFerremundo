@@ -1,6 +1,40 @@
 # inventarioFerremundo
 
-App web de inventario para Ferremundo, pensada para usarse con un lector de códigos de barras. Todo está en un solo archivo: [`inventario.html`](inventario.html).
+App web de inventario para Ferremundo, pensada para usarse con un lector de códigos de barras.
+
+## Versión PHP + MySQL (WAMP)
+
+La versión principal ahora es PHP con MySQL, con los colores de Ferremundo (azul rey, naranja y amarillo) y un menú lateral.
+
+### Cómo abrirla
+
+1. Enciende WAMP (ícono verde).
+2. Abre <http://localhost:81/inventarioFerremundo/> (en este equipo Apache usa el puerto 81).
+3. La primera vez la app crea sola la base de datos `ferremundo` y la tabla `productos`. Si prefieres crearlas a mano, ejecuta [`sql/esquema.sql`](sql/esquema.sql) en phpMyAdmin.
+
+La conexión se configura en [`config.php`](config.php): por defecto `root` sin contraseña en `127.0.0.1:3306` (MySQL de WAMP). Para usar MariaDB de WAMP cambia el puerto a `3307`. Ahí también se ajusta cuántas unidades cuentan como "stock bajo" (5 por defecto).
+
+### Qué hace
+
+- **Resumen:** productos, unidades en stock, productos con stock bajo y valor del inventario.
+- **Escanear:** modos Consultar, Entrada +1 y Salida −1. El lector funciona aunque el cursor no esté en la caja. Si el código no existe, se llena el formulario "Agregar producto" con ese código.
+- **Agregar producto:** código, nombre, categoría, precio (IVA incluido) y stock. Los precios aceptan `28500`, `28.500` o `1.500,50`.
+- **Inventario:** búsqueda por código, nombre o categoría; editar, eliminar (pide confirmar) y ajustar cantidades (−1, +1 o cualquier número).
+- **Exportar CSV** (`exportar.php`) e **Importar CSV** con resumen antes de guardar: nuevos, ya existentes (omitir o actualizar), repetidos y con errores.
+- Facturar y Facturas aparecen en el menú como "Pronto".
+
+### Archivos
+
+- `index.php`: página de inventario y acciones (agregar, editar, eliminar, escanear, ajustar, importar).
+- `exportar.php`: descarga del CSV.
+- `config.php`: datos de conexión.
+- `includes/`: conexión (`db.php`), consultas (`productos.php`), utilidades (`funciones.php`) y la vista HTML.
+- `assets/estilos.css`, `assets/app.js`: estilos y la parte de JavaScript (escáner, diálogo de edición).
+- `img/logo.png`: logo del menú.
+
+## Versión anterior (Artifact de Claude)
+
+La versión original sigue en un solo archivo: [`inventario.html`](inventario.html). Lo que sigue describe esa versión.
 
 ## Qué hace
 

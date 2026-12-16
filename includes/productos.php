@@ -1,0 +1,138 @@
+<?php
+function buscar_productos(string $q = ''): array
+{
+    if ($q === '') {
+        return db()->query('SELECT * FROM productos ORDER BY codigo')->fetchAll();
+    }
+    $st = db()->prepare('SELECT * FROM productos WHERE codigo LIKE ? OR nombre LIKE ? OR categoria LIKE ? ORDER BY codigo');
+    $like = '%' . addcslashes($q, '%_\\') . '%';
+    $st->execute([$like, $like, $like]);
+    return $st->fetchAll();
+}
+
+function producto_por_codigo(string $codigo): ?array
+{
+    $st = db()->prepare('SELECT * FROM productos WHERE codigo = ?');
+    $st->execute([$codigo]);
+    return $st->fetch() ?: null;
+}
+
+function producto_por_id(int $id): ?array
+{
+    $st = db()->prepare('SELECT * FROM productos WHERE id = ?');
+    $st->execute([$id]);
+    return $st->fetch() ?: null;
+}
+
+function resumen(): array
+{
+    $bajo = (int)config()['stock_bajo'];
+    $r = db()->query("SELECT COUNT(*) productos, COALESCE(SUM(stock),0) unidades,
+        COALESCE(SUM(stock <= $bajo),0) bajo, COALESCE(SUM(GREATEST(stock,0) * precio),0) valor FROM productos")->fetch();
+    return $r;
+}
+
+// Valida y normaliza los datos de un formulario. Devuelve [datos, error]
+function leer_producto(array $in): array
+{
+    $p = [
+        'codigo' => trim((string)($in['codigo'] ?? '')),
+        'nombre' => trim((string)($in['nombre'] ?? '')),
+        'categoria' => trim((string)($in['categoria'] ?? '')),
+        'descripcion' => trim((string)($in['descripcion'] ?? '')),
+    ];
+    if ($p['codigo'] === '' || $p['nombre'] === '') return [$p, 'El código y el nombre son obligatorios.'];
+    if (mb_strlen($p['codigo']) > 64) return [$p, 'El código no puede tener más de 64 caracteres.'];
+    $precio = leer_numero($in['precio'] ?? '');
+    $stock = leer_numero($in['stock'] ?? '');
+    if ($precio === null || $precio < 0) return [$p, 'El precio no es válido.'];
+    if ($stock === null || floor($stock) != $stock) return [$p, 'El stock debe ser un número entero.'];
+    $p['precio'] = $precio;
+    $p['stock'] = (int)$stock;
+    return [$p, null];
+}
+
+function crear_producto(array $p): void
+{
+    $st = db()->prepare('INSERT INTO productos (codigo, nombre, categoria, descripcion, precio, stock)
+        VALUES (:codigo, :nombre, :categoria, :descripcion, :precio, :stock)');
+    $st->execute($p);
+}
+
+function actualizar_producto(int $id, array $p): void
+{
+    $st = db()->prepare('UPDATE productos SET codigo=:codigo, nombre=:nombre, categoria=:categoria,
+        descripcion=:descripcion, precio=:precio, stock=:stock WHERE id=:id');
+    $st->execute($p + ['id' => $id]);
+}
+
+function eliminar_producto(int $id): void
+{
+    db()->prepare('DELETE FROM productos WHERE id = ?')->execute([$id]);
+}
+
+// Suma o resta unidades sin dejar el stock en negativo. Devuelve el producto actualizado o null si no alcanza.
+function ajustar_stock(int $id, int $delta): ?array
+{
+    $st = db()->prepare('UPDATE productos SET stock = stock + :d WHERE id = :id AND stock + :d2 >= 0');
+    $st->execute(['d' => $delta, 'd2' => $delta, 'id' => $id]);
+    return $st->rowCount() ? producto_por_id($id) : null;
+}
+
+function es_duplicado(PDOException $e): bool
+{
+    return (int)($e->errorInfo[1] ?? 0) === 1062;
+}
+
+// ---------- CSV ----------
+const ENCABEZADOS = [
+    'codigo' => 'codigo', 'code' => 'codigo', 'codigodebarras' => 'codigo',
+    'nombre' => 'nombre', 'name' => 'nombre', 'producto' => 'nombre',
+    'categoria' => 'categoria', 'category' => 'categoria',
+    'descripcion' => 'descripcion', 'description' => 'descripcion', 'desc' => 'descripcion',
+    'valor' => 'precio', 'valorunitario' => 'precio', 'precio' => 'precio', 'price' => 'precio', 'precioivaincl' => 'precio',
+    'unidades' => 'stock', 'stock' => 'stock', 'cantidad' => 'stock', 'existencias' => 'stock', 'unidadesenstock' => 'stock',
+];
+
+function normalizar_encabezado(string $h): string
+{
+    $h = strtr(mb_strtolower(trim($h)), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
+    return preg_replace('/[^a-z]/', '', $h);
+}
+
+// Lee un archivo CSV y separa las filas en nuevas, existentes, repetidas y con errores
+function analizar_csv(string $ruta): array
+{
+    $texto = file_get_contents($ruta);
+    $texto = preg_replace('/^\xEF\xBB\xBF/', '', $texto);
+    if (!mb_check_encoding($texto, 'UTF-8')) $texto = mb_convert_encoding($texto, 'UTF-8', 'Windows-1252');
+    $primera = strtok($texto, "\r\n");
+    $sep = ',';
+    foreach ([';', "\t"] as $s) if (substr_count($primera, $s) > substr_count($primera, $sep)) $sep = $s;
+
+    $f = fopen('php://temp', 'r+');
+    fwrite($f, $texto);
+    rewind($f);
+    $cab = fgetcsv($f, null, $sep, '"', '');
+    if (!$cab) throw new RuntimeException('El archivo está vacío.');
+    $mapa = array_map(fn($h) => ENCABEZADOS[normalizar_encabezado((string)$h)] ?? null, $cab);
+    if (!in_array('codigo', $mapa, true) || !in_array('nombre', $mapa, true)) {
+        throw new RuntimeException('No se encontraron las columnas "codigo" y "nombre" en la primera fila.');
+    }
+    $res = ['nuevos' => [], 'existen' => [], 'repetidos' => [], 'errores' => []];
+    $vistos = [];
+    $linea = 1;
+    while (($fila = fgetcsv($f, null, $sep, '"', '')) !== false) {
+        $linea++;
+        if (!array_filter($fila, fn($v) => trim((string)$v) !== '')) continue;
+        $datos = [];
+        foreach ($mapa as $j => $k) if ($k) $datos[$k] = $fila[$j] ?? '';
+        [$p, $err] = leer_producto($datos);
+        if ($err) { $res['errores'][] = "Línea $linea: $err"; continue; }
+        if (isset($vistos[$p['codigo']])) { $res['repetidos'][] = "Línea $linea: el código {$p['codigo']} ya aparece en la línea {$vistos[$p['codigo']]}"; continue; }
+        $vistos[$p['codigo']] = $linea;
+        $res[producto_por_codigo($p['codigo']) ? 'existen' : 'nuevos'][] = $p;
+    }
+    fclose($f);
+    return $res;
+}
