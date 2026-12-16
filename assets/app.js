@@ -145,6 +145,31 @@
     if (e.target.id === 'archivoCsv' && e.target.files.length) $('#formImportar').requestSubmit();
   });
 
+  // ---------- Menú lateral en escritorio: recogido y se extiende con el cursor ----------
+  const escritorio = matchMedia('(min-width: 821px)');
+  const lat = $('#lateral');
+  const extender = si => lat.classList.toggle('extendido', si && escritorio.matches);
+  // Después de elegir una opción el menú queda recogido aunque el cursor siga encima,
+  // hasta que el cursor salga del menú.
+  let bloqueado = false;
+  try { bloqueado = sessionStorage.getItem('menuRecogido') === '1'; sessionStorage.removeItem('menuRecogido'); } catch (e) {}
+  // La primera vez de la sesión el menú se muestra extendido con la animación y luego se recoge solo
+  if (!document.documentElement.classList.contains('menu-visto') && escritorio.matches) {
+    extender(true);
+    setTimeout(() => { if (!lat.matches(':hover') && !lat.contains(document.activeElement)) extender(false); }, 2600);
+  }
+  document.addEventListener('mousemove', e => { if (bloqueado && !lat.contains(e.target)) bloqueado = false; }, {passive: true});
+  lat.addEventListener('mouseenter', () => { if (!bloqueado) extender(true); });
+  lat.addEventListener('mouseleave', () => { bloqueado = false; if (!lat.contains(document.activeElement)) extender(false); });
+  lat.addEventListener('focusin', () => extender(true));
+  lat.addEventListener('focusout', e => { if (!lat.contains(e.relatedTarget) && !lat.matches(':hover')) extender(false); });
+  lat.addEventListener('click', e => {
+    if (!e.target.closest('nav a') || !escritorio.matches) return;
+    bloqueado = true;
+    extender(false);
+    try { sessionStorage.setItem('menuRecogido', '1'); } catch (err) {}
+  });
+
   // ---------- Menú lateral en celular ----------
   const lateral = $('#lateral'), velo = $('#velo');
   const menu = abierto => {

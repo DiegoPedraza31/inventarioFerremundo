@@ -4,7 +4,7 @@
   --azul:#2430e0; --azul2:#1c1c9e; --naranja:#f7931e; --amarillo:#ffc20e;
   --rojo:#e0193f; --rojo-bg:#fde3e8; --verde:#12955a; --verde-bg:#dcf5e5;
   --degradado:linear-gradient(90deg,var(--azul),var(--naranja) 60%,var(--amarillo));
-  --sombra:0 4px 18px rgb(36 48 224/.07); --ancho-lateral:256px;
+  --sombra:0 4px 18px rgb(36 48 224/.07); --ancho-lateral:256px; --ancho-riel:76px;
 }
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--fondo);color:var(--tinta);font:15px/1.5 Archivo,system-ui,sans-serif}
@@ -37,14 +37,14 @@ a{color:var(--azul)}
 /* ---------- Animación reveal ---------- */
 @media (prefers-reduced-motion:no-preference){
   /* El menú se desliza y se descubre de izquierda a derecha */
-  .lateral{animation:revelar-lateral .7s cubic-bezier(.2,.8,.2,1) both}
-  .lateral .marca{animation:aparecer .5s .25s both}
-  .lateral .menu-tit{animation:aparecer .4s .35s both}
+  .lateral{animation:revelar-lateral .7s cubic-bezier(.2,.8,.2,1) backwards}
+  .lateral .marca{animation:aparecer .5s .25s backwards}
+  .lateral .menu-tit{animation:aparecer .4s .35s backwards}
   /* Cada opción entra escalonada */
-  .lateral nav a{animation:entrar-item .5s calc(.35s + var(--i) * .1s) cubic-bezier(.2,.8,.2,1) both}
+  .lateral nav a{animation:entrar-item .5s calc(.35s + var(--i) * .1s) cubic-bezier(.2,.8,.2,1) backwards}
   /* La opción activa pinta su fondo naranja-amarillo de izquierda a derecha */
   .lateral nav a.activo::before{animation:barrer .55s calc(.5s + var(--i) * .1s) cubic-bezier(.2,.8,.2,1) both}
-  .lateral .pie-lateral{animation:aparecer .4s .8s both}
+  .lateral .pie-lateral{animation:aparecer .4s .8s backwards}
   /* El contenido sube suavemente */
   .revelar{animation:subir .5s cubic-bezier(.2,.8,.2,1) both}
   .revelar:nth-of-type(2){animation-delay:.08s}
@@ -62,6 +62,24 @@ a{color:var(--azul)}
 
 /* ---------- Encabezado ---------- */
 .principal{margin-left:var(--ancho-lateral);min-height:100vh}
+
+/* ---------- Menú recogido / extendido (escritorio) ----------
+   Recogido: una franja de íconos con el logo reducido.
+   Extendido: al pasar el cursor o enfocar con el teclado se abre por encima del contenido. */
+@media (min-width:821px){
+  .principal{margin-left:var(--ancho-riel)}
+  .lateral{width:var(--ancho-riel);overflow-x:hidden;transition:width .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+  .lateral.extendido{width:var(--ancho-lateral);box-shadow:12px 0 40px rgb(28 28 158/.35)}
+  .lateral .marca{height:56px;padding:4px;overflow:hidden;transition:height .35s}
+  .lateral .marca img{height:72px;width:auto;max-width:none;transition:height .35s}
+  .lateral.extendido .marca{height:99px}
+  .lateral.extendido .marca img{height:auto;width:100%;max-width:100%}
+  .lateral .menu-tit,.lateral .pie-lateral{opacity:0;white-space:nowrap;transition:opacity .2s}
+  .lateral.extendido .menu-tit{opacity:.75;transition-delay:.12s}
+  .lateral.extendido .pie-lateral{opacity:.6;transition-delay:.2s}
+  .lateral nav a span{white-space:nowrap;opacity:0;transform:translateX(-10px);transition:opacity .2s,transform .2s}
+  .lateral.extendido nav a span{opacity:1;transform:none;transition:opacity .3s calc(.08s + var(--i) * .05s),transform .3s calc(.08s + var(--i) * .05s)}
+}
 .cabecera{display:flex;align-items:center;gap:14px;background:var(--tarjeta);padding:18px 28px 14px;border-bottom:4px solid transparent;border-image:var(--degradado) 1}
 .cabecera h1{margin:0;font-size:22px;color:var(--marino);font-weight:800}
 .cabecera p{margin:2px 0 0;font-size:13px;color:var(--mut)}
@@ -177,3 +195,7 @@ dialog label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mar
 }
 .ficha.no-existe{grid-template-columns:1fr}
 .ficha.no-existe h3{color:var(--rojo)}
+
+@media (prefers-reduced-motion:reduce){
+  .lateral,.lateral *{transition:none!important}
+}

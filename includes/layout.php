@@ -33,7 +33,7 @@ try { if (sessionStorage.getItem('menuVisto')) document.documentElement.classLis
   <p class="menu-tit">MENÚ</p>
   <nav>
     <?php $i = 0; foreach ($vistas as $k => $t): $i++; ?>
-      <a href="?vista=<?= $k ?>" style="--i:<?= $i ?>" class="<?= $vista === $k ? 'activo' : '' ?>" <?= $vista === $k ? 'aria-current="page"' : '' ?>>
+      <a href="?vista=<?= $k ?>" title="<?= e($t) ?>" style="--i:<?= $i ?>" class="<?= $vista === $k ? 'activo' : '' ?>" <?= $vista === $k ? 'aria-current="page"' : '' ?>>
         <svg viewBox="0 0 24 24" aria-hidden="true"><?= $iconos[$k] ?></svg>
         <span><?= e($t) ?></span>
       </a>

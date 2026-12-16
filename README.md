@@ -16,7 +16,7 @@ La conexión se configura en [`config.php`](config.php): por defecto `root` sin 
 
 ### Qué hace
 
-El menú lateral entra con una animación "reveal": se desliza y se descubre, y sus opciones aparecen una tras otra. La animación completa se ve una vez por sesión; al cambiar de vista solo se pinta la opción activa en naranja-amarillo. En celular el menú se abre con el botón ☰. Si el sistema tiene activado "reducir movimiento", no hay animaciones.
+El menú lateral entra con una animación "reveal": se desliza y se descubre, y sus opciones aparecen una tras otra. La animación completa se ve una vez por sesión; al cambiar de vista solo se pinta la opción activa en naranja-amarillo. En computador el menú queda recogido como una franja de íconos con el logo reducido: al pasar el cursor (o al llegar con Tab) se extiende por encima del contenido y muestra los nombres; al elegir una opción vuelve a recogerse. En celular el menú se abre con el botón ☰. Si el sistema tiene activado "reducir movimiento", no hay animaciones.
 
 Tiene tres vistas (`index.php?vista=consultar|agregar|salida`):
 
