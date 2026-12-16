@@ -182,6 +182,85 @@
   });
   document.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('[data-sugerir]')) setTimeout(() => { if (document.activeElement !== e.target) cerrarSug(); }, 150); });
 
+  // ---------- Selector de categoría (Agregar y Editar) ----------
+  // Lista con el mismo estilo de las sugerencias; al final siempre "+ Crear categoría".
+  const listaCategorias = () => { const j = $('#categoriasJson'); return j ? (j._datos ??= JSON.parse(j.textContent)) : []; };
+  const estadoCat = inp => inp._cat ??= {lista: [], activo: -1};
+  const ulDe = inp => inp.parentElement.querySelector('.sugerencias');
+  function cerrarCat(inp) {
+    const ul = ulDe(inp); ul.hidden = true; ul.innerHTML = '';
+    inp.setAttribute('aria-expanded', 'false');
+    const st = estadoCat(inp); st.lista = []; st.activo = -1;
+  }
+  function abrirCat(inp) {
+    const ul = ulDe(inp), st = estadoCat(inp), texto = inp.value.trim(), q = sinTildes(texto);
+    const todas = listaCategorias();
+    const exacta = todas.find(c => sinTildes(c.n) === q);
+    st.lista = todas.filter(c => !q || sinTildes(c.n).includes(q))
+      .sort((a, b) => (sinTildes(a.n).startsWith(q) ? 0 : 1) - (sinTildes(b.n).startsWith(q) ? 0 : 1) || a.n.localeCompare(b.n, 'es'))
+      .map(c => ({tipo: 'cat', n: c.n, c: c.c}));
+    if (!exacta) st.lista.push({tipo: 'nueva', n: texto});
+    st.activo = -1;
+    ul.innerHTML = st.lista.map((x, i) => x.tipo === 'cat'
+      ? `<li role="option" data-i="${i}" aria-selected="false" class="cat-fila"><span class="sn">${resaltar(x.n, q)}</span><span class="sd">${x.c} producto${x.c === 1 ? '' : 's'}</span></li>`
+      : `<li role="option" data-i="${i}" aria-selected="false" class="cat-nueva">+ ${x.n ? `Crear categoría «<b>${esc(x.n)}</b>»` : 'Nueva categoría'}</li>`).join('');
+    ul.hidden = false;
+    inp.setAttribute('aria-expanded', 'true');
+  }
+  function marcarCat(inp, i) {
+    const st = estadoCat(inp), ul = ulDe(inp);
+    if (!st.lista.length) return;
+    st.activo = (i + st.lista.length) % st.lista.length;
+    ul.querySelectorAll('li').forEach((li, k) => li.setAttribute('aria-selected', k === st.activo));
+    ul.querySelectorAll('li')[st.activo].scrollIntoView({block: 'nearest'});
+  }
+  async function elegirCat(inp, i) {
+    const x = estadoCat(inp).lista[i];
+    if (!x) return;
+    if (x.tipo === 'cat') { inp.value = x.n; cerrarCat(inp); return; }
+    if (!x.n) { cerrarCat(inp); inp.value = ''; inp.placeholder = 'Escribe el nombre de la nueva categoría'; inp.focus(); return; }
+    // Crea la categoría en el servidor y la deja seleccionada
+    const datos = new FormData();
+    datos.set('token', $('input[name=token]').value); datos.set('accion', 'crear_categoria'); datos.set('nombre', x.n);
+    try {
+      const r = await (await fetch(location.pathname, {method: 'POST', body: datos, credentials: 'same-origin'})).json();
+      if (!r.ok) { sonar('error'); return; }
+      const lista = listaCategorias();
+      if (!lista.some(c => c.n === r.nombre)) lista.push({n: r.nombre, c: 0});
+      inp.value = r.nombre;
+      sonar('ok');
+    } catch (e) { inp.value = x.n; }
+    cerrarCat(inp);
+  }
+  document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('[data-categoria]')) abrirCat(e.target); });
+  document.addEventListener('input', e => { if (e.target.matches('[data-categoria]')) abrirCat(e.target); });
+  document.addEventListener('keydown', e => {
+    const inp = e.target;
+    if (!inp.matches || !inp.matches('[data-categoria]')) return;
+    const st = estadoCat(inp), abierta = !ulDe(inp).hidden;
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (!abierta) abrirCat(inp); marcarCat(inp, st.activo + 1); }
+    else if (e.key === 'ArrowUp' && abierta) { e.preventDefault(); marcarCat(inp, st.activo - 1); }
+    else if (e.key === 'Escape' && abierta) { e.preventDefault(); e.stopPropagation(); cerrarCat(inp); }
+    else if (e.key === 'Enter' && abierta) {
+      // Enter elige la marcada; si no hay ninguna, la categoría igual a lo escrito o "Crear categoría"
+      e.preventDefault();
+      if (st.activo >= 0) return elegirCat(inp, st.activo);
+      const q = sinTildes(inp.value.trim());
+      if (!q) return cerrarCat(inp);
+      const i = st.lista.findIndex(x => (x.tipo === 'cat' && sinTildes(x.n) === q) || x.tipo === 'nueva');
+      elegirCat(inp, i >= 0 ? i : 0);
+    }
+    else if (e.key === 'Tab' && abierta) cerrarCat(inp);
+  });
+  document.addEventListener('mousedown', e => {
+    const li = e.target.closest('.selector-cat .sugerencias li');
+    if (li) { e.preventDefault(); elegirCat(li.closest('.selector-cat').querySelector('input'), +li.dataset.i); return; }
+    document.querySelectorAll('[data-categoria]').forEach(inp => { if (!inp.parentElement.contains(e.target) && !ulDe(inp).hidden) cerrarCat(inp); });
+  });
+  document.addEventListener('focusout', e => {
+    if (e.target.matches && e.target.matches('[data-categoria]')) setTimeout(() => { if (document.activeElement !== e.target) cerrarCat(e.target); }, 150);
+  });
+
   // ---------- Precio obligatorio y mayor que 0 ----------
   const MSG_PRECIO = 'Pon el precio del producto (mayor que 0), por ejemplo 28500 o 28.500.';
   function revisarPrecio(inp) {

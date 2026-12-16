@@ -54,8 +54,30 @@ function leer_producto(array $in): array
     return [$p, null];
 }
 
+// ---------- Categorías ----------
+// Lista de categorías con cuántos productos tiene cada una
+function categorias(): array
+{
+    return db()->query('SELECT c.nombre, COUNT(p.id) productos FROM categorias c
+        LEFT JOIN productos p ON p.categoria = c.nombre GROUP BY c.id, c.nombre ORDER BY c.nombre')->fetchAll();
+}
+
+// Crea la categoría si no existe y devuelve el nombre guardado.
+// Si ya hay una igual (sin importar mayúsculas ni tildes) devuelve la existente.
+function asegurar_categoria(string $nombre): string
+{
+    $nombre = trim(preg_replace('/\s+/u', ' ', $nombre));
+    if ($nombre === '') return '';
+    $nombre = mb_substr($nombre, 0, 100);
+    db()->prepare('INSERT IGNORE INTO categorias (nombre) VALUES (?)')->execute([$nombre]);
+    $st = db()->prepare('SELECT nombre FROM categorias WHERE nombre = ?');
+    $st->execute([$nombre]);
+    return (string)$st->fetchColumn();
+}
+
 function crear_producto(array $p): void
 {
+    $p['categoria'] = asegurar_categoria($p['categoria']);
     $st = db()->prepare('INSERT INTO productos (codigo, nombre, categoria, descripcion, precio, stock)
         VALUES (:codigo, :nombre, :categoria, :descripcion, :precio, :stock)');
     $st->execute($p);
@@ -64,6 +86,7 @@ function crear_producto(array $p): void
 
 function actualizar_producto(int $id, array $p): void
 {
+    $p['categoria'] = asegurar_categoria($p['categoria']);
     $st = db()->prepare('UPDATE productos SET codigo=:codigo, nombre=:nombre, categoria=:categoria,
         descripcion=:descripcion, precio=:precio, stock=:stock WHERE id=:id');
     $st->execute($p + ['id' => $id]);

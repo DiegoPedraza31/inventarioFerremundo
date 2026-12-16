@@ -30,7 +30,7 @@
     <?= ocultos('agregar') ?>
     <input name="codigo" id="nuevoCodigo" placeholder="Código" required maxlength="64" value="<?= e($form['codigo'] ?? '') ?>" aria-label="Código">
     <input name="nombre" placeholder="Nombre del producto" required maxlength="200" value="<?= e($form['nombre'] ?? '') ?>" aria-label="Nombre del producto" <?= ($form['codigo'] ?? '') !== '' ? 'autofocus' : '' ?>>
-    <input name="categoria" placeholder="Categoría" maxlength="100" list="categorias" value="<?= e($form['categoria'] ?? '') ?>" aria-label="Categoría">
+    <div class="buscador selector-cat"><input name="categoria" placeholder="Categoría" maxlength="100" autocomplete="off" aria-label="Categoría" role="combobox" aria-autocomplete="list" aria-expanded="false" data-categoria value="<?= e($form['categoria'] ?? '') ?>"><ul class="sugerencias" role="listbox" hidden></ul></div>
     <input name="precio" placeholder="Precio (IVA incl.)" inputmode="decimal" required pattern="\s*\$?\s*[0-9][0-9.,]*\s*" title="Escribe el precio, por ejemplo 28500 o 28.500" value="<?= e($form['precio'] ?? '') ?>" aria-label="Precio con IVA incluido">
     <input name="stock" placeholder="Stock" inputmode="numeric" value="<?= e($form['stock'] ?? '') ?>" aria-label="Stock">
     <button class="pri">Agregar</button>

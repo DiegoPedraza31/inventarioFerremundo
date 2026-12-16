@@ -38,6 +38,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $base = ['vista' => $vista, 'q' => $q];
 
     switch ($accion) {
+        // Crea una categoría desde el selector (responde JSON, sin recargar)
+        case 'crear_categoria':
+            header('Content-Type: application/json; charset=utf-8');
+            $nombre = asegurar_categoria((string)($_POST['nombre'] ?? ''));
+            echo json_encode($nombre === '' ? ['ok' => false, 'error' => 'Escribe el nombre de la categoría.'] : ['ok' => true, 'nombre' => $nombre], JSON_UNESCAPED_UNICODE);
+            exit;
+
         // Consultar: busca el código y muestra la ficha
         case 'consultar':
             $codigo = trim((string)($_POST['codigo'] ?? ''));
@@ -172,7 +179,7 @@ $aviso = tomar_aviso();
 $sonido = tomar_sonido();
 $logo = file_exists(__DIR__ . '/img/logo.png') ? 'img/logo.png' : null;
 $todos = buscar_productos();
-$categorias = array_values(array_unique(array_filter(array_column($todos, 'categoria'))));
+$categorias = categorias();
 
 // ---------- Datos de cada vista ----------
 switch ($vista) {

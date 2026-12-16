@@ -62,9 +62,7 @@ try { if (sessionStorage.getItem('menuVisto')) document.documentElement.classLis
   </main>
 </div>
 
-<datalist id="categorias">
-  <?php foreach ($categorias as $c): ?><option value="<?= e($c) ?>"><?php endforeach; ?>
-</datalist>
+<script type="application/json" id="categoriasJson"><?= json_encode(array_map(fn($c) => ['n' => $c['nombre'], 'c' => (int)$c['productos']], $categorias), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 
 <script src="assets/app.js?v=<?= filemtime(__DIR__ . '/../assets/app.js') ?>"></script>
 </body>

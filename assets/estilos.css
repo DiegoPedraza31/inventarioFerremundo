@@ -242,3 +242,13 @@ dialog label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mar
   .sugerencias .sn{white-space:normal;line-height:1.25}
 }
 .panel:has(.buscador){position:relative;z-index:5}
+
+/* ---------- Selector de categoría ---------- */
+.selector-cat .sugerencias{min-width:240px;max-height:min(320px,45vh)}
+.sugerencias .cat-fila{grid-template-columns:minmax(0,1fr) auto}
+.sugerencias .cat-fila .sd{grid-row:auto;font-size:12px}
+.sugerencias .cat-nueva{display:block;margin-top:4px;border-top:1px dashed var(--linea);border-radius:0 0 10px 10px;color:var(--azul);font-weight:700}
+.sugerencias .cat-nueva b{color:var(--naranja)}
+.sugerencias .cat-nueva[aria-selected=true],.sugerencias .cat-nueva:hover{background:#e6e9ff}
+dialog .selector-cat{font-weight:400}
+.panel:has(.selector-cat){position:relative;z-index:5}

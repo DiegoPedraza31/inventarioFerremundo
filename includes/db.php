@@ -39,4 +39,6 @@ function crear_tablas(PDO $pdo): void
     // Solo los CREATE TABLE: la base de datos ya está seleccionada
     preg_match_all('/CREATE TABLE.*?;/s', $sql, $m);
     foreach ($m[0] as $tabla) $pdo->exec($tabla);
+    // Lleva a la tabla categorias las que ya usan los productos (no cambia los productos)
+    $pdo->exec("INSERT IGNORE INTO categorias (nombre) SELECT DISTINCT TRIM(categoria) FROM productos WHERE TRIM(categoria) <> ''");
 }

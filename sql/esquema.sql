@@ -31,3 +31,11 @@ CREATE TABLE IF NOT EXISTS movimientos (
   KEY idx_tipo_fecha (tipo, fecha),
   CONSTRAINT fk_mov_producto FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_spanish_ci;
+
+-- Categorías de productos (el nombre es único sin distinguir mayúsculas ni tildes)
+CREATE TABLE IF NOT EXISTS categorias (
+  id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre  VARCHAR(100) NOT NULL,
+  creado  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_nombre (nombre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_spanish_ci;

@@ -21,7 +21,7 @@ El menú lateral entra con una animación "reveal": se desliza y se descubre, y 
 Tiene tres vistas (`index.php?vista=consultar|agregar|salida`):
 
 - **Consultar:** resumen (productos, unidades, stock bajo, valor del inventario), consulta por código con el lector, ficha del producto con ajustes (−1, +1 o cualquier cantidad), tabla del inventario con búsqueda, Editar, Eliminar y Exportar CSV.
-- **Agregar:** entrada de mercancía (código + cantidad) para productos que ya existen; formulario de producto nuevo (código, nombre, categoría, precio con IVA, stock y descripción); Importar CSV con resumen antes de guardar; tabla de entradas de hoy.
+- **Agregar:** el campo Categoría tiene un selector propio con las categorías existentes (y cuántos productos tiene cada una) y la opción "+ Crear categoría". Las categorías se guardan en la tabla `categorias`; no se repiten aunque cambien mayúsculas o tildes. Entrada de mercancía (código + cantidad) para productos que ya existen; formulario de producto nuevo (código, nombre, categoría, precio con IVA, stock y descripción); Importar CSV con resumen antes de guardar; tabla de entradas de hoy.
 - **Salida de productos:** código + cantidad para descontar del stock (nunca lo deja por debajo de 0); tabla de salidas de hoy.
 
 En las tres vistas el lector funciona aunque el cursor no esté en la caja. Si consultas un código que no existe, la app se queda en Consultar, muestra "Producto no registrado" y ofrece un botón para crearlo.
@@ -45,7 +45,7 @@ La lectura de la foto usa el lector de códigos del navegador cuando está dispo
 - `config.php`: datos de conexión, stock bajo y zona horaria.
 - `includes/`: conexión (`db.php`), consultas (`productos.php`), utilidades (`funciones.php`), plantilla con el menú (`layout.php`) y las vistas en `includes/vistas/`.
 - `assets/estilos.css`, `assets/app.js`: estilos, animaciones y la parte de JavaScript (lector, menú en celular, diálogo de edición).
-- `sql/esquema.sql`: tablas `productos` y `movimientos`.
+- `sql/esquema.sql`: tablas `productos`, `movimientos` y `categorias`.
 - `img/logo.png`: logo del menú.
 
 ## Versión anterior (Artifact de Claude)
