@@ -14,8 +14,18 @@
       <button class="pri">Consultar</button>
     </div>
   </form>
-  <p class="mut pista">Escanea con el lector aunque el cursor no esté en la caja. Si el código no existe, te llevo a "Agregar".</p>
-  <?php if ($actual): $fichaAcciones = true; require __DIR__ . '/_ficha.php'; endif; ?>
+  <p class="mut pista">Escanea con el lector aunque el cursor no esté en la caja. Si el código no existe, te aviso aquí.</p>
+  <?php if ($actual): $fichaAcciones = true; require __DIR__ . '/_ficha.php'; ?>
+  <?php elseif ($verCodigo !== ''): ?>
+    <div class="ficha no-existe">
+      <div>
+        <p class="mut">CÓDIGO <?= e($verCodigo) ?></p>
+        <h3>Producto no registrado</h3>
+        <p>Este código no está en tu inventario.</p>
+        <a class="boton" href="?<?= e(http_build_query(['vista' => 'agregar', 'nuevo' => $verCodigo])) ?>">Crear producto con este código</a>
+      </div>
+    </div>
+  <?php endif; ?>
 </section>
 
 <section class="panel revelar">

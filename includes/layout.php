@@ -54,7 +54,7 @@ try { if (sessionStorage.getItem('menuVisto')) document.documentElement.classLis
     </div>
   </header>
 
-  <main class="contenido">
+  <main class="contenido" id="contenido"<?= $sonido ? ' data-sonido="' . e($sonido) . '"' : '' ?>>
     <?php if ($aviso): ?>
       <p class="aviso <?= $aviso['tipo'] === 'error' ? 'error' : '' ?>" role="status"><?= e($aviso['texto']) ?></p>
     <?php endif; ?>

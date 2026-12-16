@@ -1,28 +1,107 @@
-// Interacciones pequeñas: escáner global, diálogo de edición, confirmar eliminar, importar CSV.
+// Interacciones: sonidos, escáner global, envío de formularios sin recargar,
+// menú en celular, diálogo de edición, confirmar eliminar e importar CSV.
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
-  const codigo = $('#codigo');
 
-  // Menú lateral en celular: se abre con el botón y se cierra con el velo o con Escape
-  const lateral = $('#lateral'), velo = $('#velo'), abrir = $('#abrirMenu');
-  const menu = abierto => {
-    lateral.classList.toggle('abierto', abierto);
-    velo.hidden = !abierto;
-    abrir.setAttribute('aria-expanded', abierto);
-    if (abierto) lateral.querySelector('nav a').focus();
+  // ---------- Sonidos (Web Audio) ----------
+  // El navegador solo deja sonar el audio después de un clic o una tecla,
+  // así que el AudioContext se crea con el primer gesto y se reutiliza.
+  let audio = null;
+  const activarAudio = () => {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+    } catch (e) { audio = null; }
   };
-  abrir.addEventListener('click', () => menu(true));
-  velo.addEventListener('click', () => menu(false));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && lateral.classList.contains('abierto')) menu(false); });
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, activarAudio, {capture: true, passive: true}));
 
-  // Los lectores de códigos escriben muy rápido y terminan con Enter.
-  // Si el foco no está en ningún campo, capturamos el escaneo y lo mandamos a la caja de código.
+  // Cada sonido es una lista de [frecuencia Hz, duración s]
+  const SONIDOS = {
+    consulta: [[880, .09]],                        // pitido corto: producto encontrado
+    entrada: [[660, .08], [990, .12]],             // sube: se agregó stock
+    salida: [[990, .08], [660, .12]],              // baja: se sacó stock
+    ok: [[880, .08]],
+    error: [[330, .15], [0, .05], [330, .2]],      // grave y doble: no existe o no alcanza
+  };
+  function sonar(tipo) {
+    const notas = SONIDOS[tipo];
+    if (!notas) return;
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+    if (audio.state === 'suspended') audio.resume();
+    let t = audio.currentTime + .01;
+    for (const [f, d] of notas) {
+      if (f) {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.type = tipo === 'error' ? 'square' : 'sine';
+        o.frequency.value = f;
+        g.gain.setValueAtTime(.0001, t);
+        g.gain.exponentialRampToValueAtTime(tipo === 'error' ? .12 : .25, t + .01);
+        g.gain.exponentialRampToValueAtTime(.0001, t + d);
+        o.connect(g).connect(audio.destination);
+        o.start(t); o.stop(t + d + .02);
+      }
+      t += d;
+    }
+  }
+  // Sonido que manda el servidor (por ejemplo después de una recarga normal)
+  const sonidoPendiente = () => {
+    const c = $('#contenido');
+    if (c && c.dataset.sonido) { sonar(c.dataset.sonido); delete c.dataset.sonido; }
+  };
+
+  // ---------- Al cargar o cambiar el contenido ----------
+  function preparar() {
+    sonidoPendiente();
+    const aviso = $('.aviso:not(.error)');
+    if (aviso) setTimeout(() => aviso.classList.add('ido'), 5000);
+  }
+
+  // ---------- Formularios sin recargar ----------
+  // Los formularios POST se envían con fetch y solo se cambia el contenido principal.
+  // Así el sonido suena en la misma página donde escaneaste (no se pierde al recargar).
+  let enviando = false;
+  document.addEventListener('submit', async e => {
+    const form = e.target;
+    if ((form.method || '').toLowerCase() !== 'post') return;
+    if (form.classList.contains('form-eliminar') && !confirm(`¿Eliminar "${form.dataset.nombre}"? No se puede deshacer.`)) { e.preventDefault(); return; }
+    if (!window.fetch || !window.DOMParser) return;
+    e.preventDefault();
+    if (enviando) return;
+    enviando = true;
+    try {
+      const datos = new FormData(form);
+      if (e.submitter && e.submitter.name) datos.set(e.submitter.name, e.submitter.value);
+      const r = await fetch(form.action || location.href, {method: 'POST', body: datos, credentials: 'same-origin'});
+      const html = await r.text();
+      const nuevo = new DOMParser().parseFromString(html, 'text/html');
+      const destino = new URL(r.url);
+      const vistaDe = u => new URL(u, location.href).searchParams.get('vista') || 'consultar';
+      // Si cambió de vista (por ejemplo "Crear producto"), se navega normal
+      if (!r.ok || !$('.principal', nuevo) || vistaDe(destino) !== vistaDe(location.href)) { location.href = destino; return; }
+      const dlg = $('#dlgEditar'); if (dlg && dlg.open) dlg.close();
+      $('.principal').replaceWith(document.adoptNode($('.principal', nuevo)));
+      for (const id of ['codigos', 'categorias']) { const a = $('#' + id), b = $('#' + id, nuevo); if (a && b) a.replaceWith(document.adoptNode(b)); }
+      document.title = nuevo.title;
+      history.replaceState(null, '', destino.pathname + destino.search);
+      preparar();
+      const foco = $('[autofocus]', $('.principal')) || $('#codigo');
+      if (foco) { foco.focus(); if (foco.select) foco.select(); }
+    } catch (err) {
+      form.submit(); // si algo falla, envío normal
+    } finally {
+      enviando = false;
+    }
+  });
+
+  // ---------- Lector de códigos con el foco fuera de las cajas ----------
+  // Los lectores escriben muy rápido y terminan con Enter.
   let buf = '', ultimo = 0;
   document.addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input,textarea,select,dialog')) return;
     const ahora = performance.now();
     if (ahora - ultimo > 80) buf = '';
     ultimo = ahora;
+    const codigo = $('#codigo');
     if (e.key === 'Enter' && buf.length >= 3 && codigo) {
       e.preventDefault();
       codigo.value = buf; buf = '';
@@ -32,41 +111,51 @@
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) buf += e.key;
   });
 
-  // En "Agregar producto", el Enter del lector en el campo Código pasa al nombre en vez de enviar.
-  const nuevo = $('#nuevoCodigo');
-  if (nuevo) nuevo.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); nuevo.form.elements.nombre.focus(); }
+  // En "Producto nuevo", el Enter del lector en el campo Código pasa al nombre en vez de enviar.
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.id === 'nuevoCodigo') { e.preventDefault(); e.target.form.elements.nombre.focus(); }
   });
 
-  // Ajustar cantidad
-  document.querySelectorAll('.ajustar-abrir').forEach(b => b.addEventListener('click', () => {
-    const caja = b.parentElement.querySelector('.ajustar');
-    caja.hidden = false; b.hidden = true;
-    const n = caja.querySelector('input'); n.disabled = false; n.focus();
-  }));
-
-  // Editar
-  const dlg = $('#dlgEditar');
-  if (dlg) document.querySelectorAll('.btn-editar').forEach(b => b.addEventListener('click', () => {
-    const p = JSON.parse(b.dataset.p), f = dlg.querySelector('form');
-    for (const k of ['id', 'codigo', 'nombre', 'categoria', 'descripcion', 'stock']) f.elements[k].value = p[k] ?? '';
-    const precio = Number(p.precio);
-    f.elements.precio.value = Number.isInteger(precio) ? precio : precio.toFixed(2);
-    dlg.showModal();
-    f.elements.nombre.focus();
-  }));
-  if (dlg) $('.cerrar', dlg).addEventListener('click', () => dlg.close());
-
-  // Eliminar con confirmación
-  document.querySelectorAll('.form-eliminar').forEach(f => f.addEventListener('submit', e => {
-    if (!confirm(`¿Eliminar "${f.dataset.nombre}"? No se puede deshacer.`)) e.preventDefault();
-  }));
+  // ---------- Clics ----------
+  document.addEventListener('click', e => {
+    // Ajustar cantidad
+    const abrirAjuste = e.target.closest('.ajustar-abrir');
+    if (abrirAjuste) {
+      const caja = abrirAjuste.parentElement.querySelector('.ajustar');
+      caja.hidden = false; abrirAjuste.hidden = true;
+      const n = caja.querySelector('input'); n.disabled = false; n.focus();
+      return;
+    }
+    // Editar
+    const editar = e.target.closest('.btn-editar');
+    if (editar) {
+      const dlg = $('#dlgEditar'), p = JSON.parse(editar.dataset.p), f = dlg.querySelector('form');
+      for (const k of ['id', 'codigo', 'nombre', 'categoria', 'descripcion', 'stock']) f.elements[k].value = p[k] ?? '';
+      const precio = Number(p.precio);
+      f.elements.precio.value = Number.isInteger(precio) ? precio : precio.toFixed(2);
+      dlg.showModal();
+      f.elements.nombre.focus();
+      return;
+    }
+    if (e.target.closest('#dlgEditar .cerrar')) $('#dlgEditar').close();
+  });
 
   // Importar: al elegir el archivo se sube y se muestra el resumen
-  const archivo = $('#archivoCsv');
-  if (archivo) archivo.addEventListener('change', () => { if (archivo.files.length) $('#formImportar').submit(); });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'archivoCsv' && e.target.files.length) $('#formImportar').requestSubmit();
+  });
 
-  // Que el aviso se vaya solo
-  const aviso = $('.aviso:not(.error)');
-  if (aviso) setTimeout(() => aviso.classList.add('ido'), 5000);
+  // ---------- Menú lateral en celular ----------
+  const lateral = $('#lateral'), velo = $('#velo');
+  const menu = abierto => {
+    lateral.classList.toggle('abierto', abierto);
+    velo.hidden = !abierto;
+    $('#abrirMenu')?.setAttribute('aria-expanded', abierto);
+    if (abierto) lateral.querySelector('nav a').focus();
+  };
+  document.addEventListener('click', e => { if (e.target.closest('#abrirMenu')) menu(true); });
+  velo.addEventListener('click', () => menu(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && lateral.classList.contains('abierto')) menu(false); });
+
+  preparar();
 })();

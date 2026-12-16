@@ -175,3 +175,5 @@ dialog label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mar
   .tarjetas{grid-template-columns:1fr 1fr}
   .acciones{flex-direction:column}
 }
+.ficha.no-existe{grid-template-columns:1fr}
+.ficha.no-existe h3{color:var(--rojo)}

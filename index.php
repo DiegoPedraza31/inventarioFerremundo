@@ -42,10 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'consultar':
             $codigo = trim((string)($_POST['codigo'] ?? ''));
             if ($codigo === '') volver($base);
-            if (!producto_por_codigo($codigo)) {
-                aviso("El código $codigo no está registrado. Puedes crearlo aquí.", 'error');
-                volver(['vista' => 'agregar', 'nuevo' => $codigo]);
-            }
+            // Si no existe, se queda en Consultar y muestra "Producto no registrado"
+            sonido(producto_por_codigo($codigo) ? 'consulta' : 'error');
             volver($base + ['ver' => $codigo]);
 
         // Agregar: entrada de mercancía de un producto que ya existe
@@ -60,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 volver(['vista' => 'agregar', 'nuevo' => $codigo, 'cantidad' => $n]);
             }
             $act = ajustar_stock((int)$p['id'], $n, 'entrada');
-            aviso("Entrada registrada: +$n {$p['nombre']}. Ahora hay {$act['stock']}.");
+            aviso("Entrada registrada: +$n {$p['nombre']}. Ahora hay {$act['stock']}.", 'ok', 'entrada');
             volver(['vista' => 'agregar', 'ultimo' => $codigo]);
 
         // Salida de productos
@@ -76,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 aviso("No hay stock suficiente de {$p['nombre']}: hay {$p['stock']} y quieres sacar $n.", 'error');
                 volver(['vista' => 'salida', 'ultimo' => $codigo]);
             }
-            aviso("Salida registrada: −$n {$p['nombre']}. Quedan {$act['stock']}.");
+            aviso("Salida registrada: −$n {$p['nombre']}. Quedan {$act['stock']}.", 'ok', 'salida');
             volver(['vista' => 'salida', 'ultimo' => $codigo]);
 
         case 'agregar':
@@ -84,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($err) { $_SESSION['form'] = $p + $_POST; aviso($err, 'error'); volver(['vista' => 'agregar']); }
             try {
                 crear_producto($p);
-                aviso("Producto {$p['codigo']} agregado.");
+                aviso("Producto {$p['codigo']} agregado.", 'ok', 'entrada');
                 volver(['vista' => 'agregar', 'ultimo' => $p['codigo']]);
             } catch (PDOException $e) {
                 if (!es_duplicado($e)) throw $e;
@@ -108,11 +106,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!es_duplicado($e)) throw $e;
                 aviso("Ya existe otro producto con el código {$p['codigo']}.", 'error');
             }
-            volver($base + (isset($_POST['ver']) ? ['ver' => $p['codigo']] : []));
+            volver($base + (!empty($_POST['ver']) ? ['ver' => $p['codigo']] : []));
 
         case 'eliminar':
             $p = producto_por_id((int)($_POST['id'] ?? 0));
-            if ($p) { eliminar_producto((int)$p['id']); aviso("Producto {$p['codigo']} eliminado."); }
+            if ($p) { eliminar_producto((int)$p['id']); aviso("Producto {$p['codigo']} eliminado.", 'ok', 'salida'); }
             volver($base);
 
         // Ajuste rápido desde la ficha (−1, +1 o una cantidad)
@@ -121,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $delta = trim((string)($_POST['cantidad'] ?? '')) !== '' ? (int)$_POST['cantidad'] : (int)($_POST['delta'] ?? 0);
             if ($p && $delta) {
                 $act = ajustar_stock((int)$p['id'], $delta, 'ajuste');
-                $act ? aviso(($delta > 0 ? '+' : '') . "$delta unidades → {$act['stock']}.")
+                $act ? aviso(($delta > 0 ? '+' : '') . "$delta unidades → {$act['stock']}.", 'ok', $delta > 0 ? 'entrada' : 'salida')
                      : aviso("Sin stock suficiente: hay {$p['stock']}.", 'error');
             }
             volver($base + ['ver' => $p['codigo'] ?? '']);
@@ -170,6 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $q = trim((string)($_GET['q'] ?? ''));
 $bajo = (int)config()['stock_bajo'];
 $aviso = tomar_aviso();
+$sonido = tomar_sonido();
 $logo = file_exists(__DIR__ . '/img/logo.png') ? 'img/logo.png' : null;
 $todos = buscar_productos();
 $categorias = array_values(array_unique(array_filter(array_column($todos, 'categoria'))));

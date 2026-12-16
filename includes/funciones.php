@@ -42,9 +42,23 @@ function fecha_larga(): string
 }
 
 // Mensajes que sobreviven a una redirección
-function aviso(string $texto, string $tipo = 'ok'): void
+function aviso(string $texto, string $tipo = 'ok', ?string $son = null): void
 {
     $_SESSION['aviso'] = ['texto' => $texto, 'tipo' => $tipo];
+    sonido($son ?? ($tipo === 'error' ? 'error' : 'ok'));
+}
+
+// Sonido que la página reproduce al cargar: consulta, entrada, salida, ok o error
+function sonido(string $tipo): void
+{
+    $_SESSION['sonido'] = $tipo;
+}
+
+function tomar_sonido(): ?string
+{
+    $s = $_SESSION['sonido'] ?? null;
+    unset($_SESSION['sonido']);
+    return $s;
 }
 
 function tomar_aviso(): ?array

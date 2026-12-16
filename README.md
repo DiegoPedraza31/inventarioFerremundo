@@ -24,7 +24,9 @@ Tiene tres vistas (`index.php?vista=consultar|agregar|salida`):
 - **Agregar:** entrada de mercancía (código + cantidad) para productos que ya existen; formulario de producto nuevo (código, nombre, categoría, precio con IVA, stock y descripción); Importar CSV con resumen antes de guardar; tabla de entradas de hoy.
 - **Salida de productos:** código + cantidad para descontar del stock (nunca lo deja por debajo de 0); tabla de salidas de hoy.
 
-En las tres vistas el lector funciona aunque el cursor no esté en la caja. Las entradas, salidas y ajustes quedan guardados en la tabla `movimientos`. Los precios aceptan `28500`, `28.500` o `1.500,50`.
+En las tres vistas el lector funciona aunque el cursor no esté en la caja. Si consultas un código que no existe, la app se queda en Consultar, muestra "Producto no registrado" y ofrece un botón para crearlo.
+
+**Sonidos:** un pitido corto al consultar un producto, dos tonos que suben al agregar o hacer una entrada, dos tonos que bajan al hacer una salida y un tono grave doble cuando el código no existe o no hay stock suficiente. Los formularios se envían sin recargar la página, así el sonido suena siempre (el navegador solo permite audio después del primer clic o tecla en la página). Las entradas, salidas y ajustes quedan guardados en la tabla `movimientos`. Los precios aceptan `28500`, `28.500` o `1.500,50`.
 
 ### Archivos
 

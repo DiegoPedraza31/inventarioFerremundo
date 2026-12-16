@@ -1,7 +1,7 @@
 <dialog id="dlgEditar">
   <form method="post" autocomplete="off">
     <h2 class="titulo">Editar producto</h2>
-    <?= ocultos('editar', ['id' => '', 'q' => $q]) ?>
+    <?= ocultos('editar', ['id' => '', 'q' => $q, 'ver' => $actual['codigo'] ?? '']) ?>
     <label>Código<input name="codigo" required maxlength="64"></label>
     <label>Nombre<input name="nombre" required maxlength="200"></label>
     <label>Categoría<input name="categoria" maxlength="100" list="categorias"></label>
