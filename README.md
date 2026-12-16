@@ -14,7 +14,13 @@ App web de inventario para Ferremundo, pensada para usarse con un lector de cód
 - **Editar y eliminar** productos (eliminar pide confirmar pulsando dos veces).
 - **Lista de productos** ordenada por nombre, con búsqueda por nombre o código. Los productos con 3 unidades o menos se marcan en rojo.
 - **Resumen arriba:** número de productos, unidades totales y valor total del inventario (stock × valor unitario), en formato de pesos colombianos.
-- **Exportar CSV** con las columnas `codigo, nombre, descripcion, valor, stock`, para copiar y pegar en Excel o Google Sheets.
+- **Exportar CSV:** descarga un archivo `inventario-AAAA-MM-DD.csv` con las columnas `codigo, nombre, descripcion, valor, unidades` (UTF-8, se abre bien en Excel y Google Sheets).
+- **Importar CSV** para carga masiva. La primera fila debe tener los encabezados; se aceptan `codigo`, `nombre`, `descripcion`, `valor` (o `precio`) y `unidades` (o `stock`), separados por coma, punto y coma o tabulador. Antes de guardar, la app muestra un resumen:
+  - **Nuevos:** códigos que no están en el inventario; se crean.
+  - **Ya existen:** códigos que ya están en el inventario; puedes **omitirlos** (opción por defecto) o **actualizarlos** con los datos del CSV.
+  - **Repetidos en el archivo:** si un código aparece más de una vez, solo se usa la primera fila.
+  - **Con errores:** filas sin código o nombre, o con valor o unidades no válidos; no se importan.
+  - Los valores aceptan formatos como `1500`, `1.500`, `1.500,50` o `$ 2.000`.
 - Modo claro y oscuro automático según el sistema.
 
 ## Dónde se guardan los datos
