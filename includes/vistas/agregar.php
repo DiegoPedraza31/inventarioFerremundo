@@ -14,7 +14,7 @@
   <?php if ($ultimo): $actual = $ultimo; $fichaAcciones = false; require __DIR__ . '/_ficha.php'; endif; ?>
 </section>
 
-<section class="panel revelar">
+<section class="panel revelar<?= ($form['codigo'] ?? '') !== '' ? ' resaltar' : '' ?>" id="productoNuevo">
   <div class="encabezado">
     <h2 class="titulo">Producto nuevo</h2>
     <form method="post" enctype="multipart/form-data" id="formImportar">
@@ -23,6 +23,9 @@
       <noscript><button>Subir</button></noscript>
     </form>
   </div>
+  <?php if (isset($_GET['nuevo']) && ($form['codigo'] ?? '') !== ''): ?>
+    <p class="nota-nuevo">Código nuevo listo: completa nombre, precio y stock, y pulsa Agregar.</p>
+  <?php endif; ?>
   <form method="post" class="agregar" autocomplete="off">
     <?= ocultos('agregar') ?>
     <input name="codigo" id="nuevoCodigo" placeholder="Código" required maxlength="64" value="<?= e($form['codigo'] ?? '') ?>" aria-label="Código">

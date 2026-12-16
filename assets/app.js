@@ -50,6 +50,16 @@
   };
 
   // ---------- Al cargar o cambiar el contenido ----------
+  // Pone el cursor en el campo que toca y lo deja a la vista (en el celular el teclado tapa media pantalla)
+  function enfocar() {
+    const foco = $('[autofocus]', $('.principal')) || $('#codigo');
+    if (!foco) return;
+    foco.focus({preventScroll: true});
+    if (foco.select) foco.select();
+    const nuevo = $('#productoNuevo.resaltar');
+    (nuevo || foco).scrollIntoView({block: nuevo ? 'start' : 'center', behavior: 'smooth'});
+  }
+
   function preparar() {
     sonidoPendiente();
     const aviso = $('.aviso:not(.error)');
@@ -84,8 +94,7 @@
       document.title = nuevo.title;
       history.replaceState(null, '', destino.pathname + destino.search);
       preparar();
-      const foco = $('[autofocus]', $('.principal')) || $('#codigo');
-      if (foco) { foco.focus(); if (foco.select) foco.select(); }
+      enfocar();
     } catch (err) {
       form.submit(); // si algo falla, envío normal
     } finally {
@@ -271,4 +280,5 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && lateral.classList.contains('abierto')) menu(false); });
 
   preparar();
+  if ($('#productoNuevo.resaltar')) enfocar();
 })();

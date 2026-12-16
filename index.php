@@ -54,7 +54,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$n) { aviso('La cantidad debe ser un número entero mayor que 0.', 'error'); volver($base); }
             $p = producto_por_codigo($codigo);
             if (!$p) {
-                aviso("El código $codigo no está registrado. Completa los datos para crearlo.", 'error');
+                // En Agregar es normal que el código sea nuevo: se avisa como información, no como error
+                sonido('consulta');
                 volver(['vista' => 'agregar', 'nuevo' => $codigo, 'cantidad' => $n]);
             }
             $act = ajustar_stock((int)$p['id'], $n, 'entrada');

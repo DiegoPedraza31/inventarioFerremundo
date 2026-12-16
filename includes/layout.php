@@ -56,7 +56,7 @@ try { if (sessionStorage.getItem('menuVisto')) document.documentElement.classLis
 
   <main class="contenido" id="contenido"<?= $sonido ? ' data-sonido="' . e($sonido) . '"' : '' ?>>
     <?php if ($aviso): ?>
-      <p class="aviso <?= $aviso['tipo'] === 'error' ? 'error' : '' ?>" role="status"><?= e($aviso['texto']) ?></p>
+      <p class="aviso <?= e($aviso['tipo']) ?>" role="status"><?= e($aviso['texto']) ?></p>
     <?php endif; ?>
     <?php require __DIR__ . "/vistas/$vista.php"; ?>
   </main>

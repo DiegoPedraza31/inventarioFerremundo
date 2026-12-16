@@ -211,3 +211,11 @@ dialog label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mar
   .escaner .fila{flex-wrap:wrap}
   .boton.capturar{order:-1;flex:1 1 100%;min-height:52px;font-size:17px;background:linear-gradient(90deg,var(--naranja),var(--amarillo));color:var(--marino);border-color:transparent}
 }
+
+/* Aviso informativo (azul) y panel resaltado cuando se va a crear un producto nuevo */
+.aviso.info{background:#e6e9ff;color:var(--marino);border-left-color:var(--azul)}
+.panel.resaltar{box-shadow:0 0 0 3px var(--naranja),var(--sombra)}
+@media (prefers-reduced-motion:no-preference){.panel.resaltar{animation:latido 1.2s ease-out 2}}
+@keyframes latido{0%{box-shadow:0 0 0 0 rgb(247 147 30/.7),var(--sombra)}100%{box-shadow:0 0 0 14px rgb(247 147 30/0),var(--sombra)}}
+.nota-nuevo{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#e6e9ff;color:var(--marino);font-size:14px;font-weight:600}
+.panel{scroll-margin-top:12px}
