@@ -1,0 +1,9 @@
+# Protege lo que no debe verse desde el navegador (ahora que la app se abre en la red local)
+Options -Indexes
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/inventarioFerremundo/(\.git|includes|sql|pruebas)(/|$)
+<FilesMatch "^(config\.php|README\.md)$">
+  Require all denied
+</FilesMatch>

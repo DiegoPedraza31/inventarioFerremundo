@@ -12,8 +12,10 @@
     <div class="fila">
       <input name="codigo" id="codigo" class="grande" list="codigos" placeholder="Escanea o escribe un código" aria-label="Código de barras" autofocus>
       <button class="pri">Consultar</button>
+      <label class="boton capturar" title="Toma una foto al código de barras">📷 Capturar producto<input type="file" accept="image/*" capture="environment" class="oculto captura" aria-label="Capturar producto con la cámara"></label>
     </div>
   </form>
+  <p class="captura-msg" role="status" hidden></p>
   <p class="mut pista">Escanea con el lector aunque el cursor no esté en la caja. Si el código no existe, te aviso aquí.</p>
   <?php if ($actual): $fichaAcciones = true; require __DIR__ . '/_ficha.php'; ?>
   <?php elseif ($verCodigo !== ''): ?>

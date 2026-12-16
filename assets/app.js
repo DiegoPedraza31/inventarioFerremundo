@@ -140,8 +140,74 @@
     if (e.target.closest('#dlgEditar .cerrar')) $('#dlgEditar').close();
   });
 
+  // ---------- Capturar producto con la cámara del celular ----------
+  // Se toma una foto (input file con capture) y se lee el código en el navegador.
+  // Primero con el lector incorporado (BarcodeDetector: Chrome en Android);
+  // si no existe, con la librería ZXing si está guardada en assets/js/zxing.min.js.
+  const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'];
+  function mensajeCaptura(texto, info) {
+    const m = $('.captura-msg');
+    if (!m) return;
+    m.textContent = texto; m.hidden = !texto; m.classList.toggle('info', !!info);
+  }
+  async function leerConDetector(archivo) {
+    if (!('BarcodeDetector' in window)) return undefined;
+    const soportados = await BarcodeDetector.getSupportedFormats();
+    const formatos = FORMATOS.filter(f => soportados.includes(f));
+    if (!formatos.length) return undefined;
+    const img = await createImageBitmap(archivo);
+    const r = await new BarcodeDetector({formats: formatos}).detect(img);
+    return r.length ? r[0].rawValue : null;
+  }
+  let zxingCarga = null;
+  function cargarZxing() {
+    if (window.ZXing) return Promise.resolve(true);
+    return zxingCarga ??= new Promise(ok => {
+      const s = document.createElement('script');
+      s.src = 'assets/js/zxing.min.js';
+      s.onload = () => ok(!!window.ZXing);
+      s.onerror = () => ok(false);
+      document.head.appendChild(s);
+    });
+  }
+  async function leerConZxing(archivo) {
+    if (!(await cargarZxing())) return undefined;
+    const url = URL.createObjectURL(archivo);
+    try {
+      const r = await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url);
+      return r ? r.getText() : null;
+    } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
+  }
+  async function leerFoto(input) {
+    const archivo = input.files[0];
+    input.value = '';
+    if (!archivo) return;
+    const boton = input.closest('.capturar');
+    boton.classList.add('leyendo');
+    mensajeCaptura('Leyendo el código…', true);
+    let codigo;
+    try {
+      codigo = await leerConDetector(archivo);
+      if (codigo === undefined) codigo = await leerConZxing(archivo);
+    } catch (e) { codigo = null; }
+    boton.classList.remove('leyendo');
+    if (codigo === undefined) {
+      mensajeCaptura('Este navegador no puede leer códigos desde una foto. Usa Chrome en Android o la pistola lectora.');
+      sonar('error'); return;
+    }
+    if (!codigo) {
+      mensajeCaptura('No se pudo leer el código. Intenta con más luz y más cerca, con el código derecho y enfocado.');
+      sonar('error'); return;
+    }
+    mensajeCaptura('');
+    const campo = $('#codigo');
+    campo.value = codigo.trim();
+    $('#formEscaner').requestSubmit();
+  }
+
   // Importar: al elegir el archivo se sube y se muestra el resumen
   document.addEventListener('change', e => {
+    if (e.target.classList.contains('captura')) { leerFoto(e.target); return; }
     if (e.target.id === 'archivoCsv' && e.target.files.length) $('#formImportar').requestSubmit();
   });
 

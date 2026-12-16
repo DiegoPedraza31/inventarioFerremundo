@@ -199,3 +199,15 @@ dialog label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mar
 @media (prefers-reduced-motion:reduce){
   .lateral,.lateral *{transition:none!important}
 }
+
+/* ---------- Capturar producto con la cámara ---------- */
+.boton.capturar{background:rgb(255 255 255/.12);color:#fff;border-color:rgb(255 255 255/.45);gap:6px}
+.boton.capturar:hover{background:rgb(255 255 255/.2);border-color:#fff}
+.boton.capturar.leyendo{opacity:.7;pointer-events:none}
+.captura-msg{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--rojo-bg);color:#a4102d;font-weight:600;font-size:14px;border-left:5px solid var(--rojo)}
+.captura-msg.info{background:var(--suave);color:var(--marino);border-left-color:var(--azul)}
+@media (max-width:820px){
+  /* En el celular el botón de cámara va primero y ocupa todo el ancho */
+  .escaner .fila{flex-wrap:wrap}
+  .boton.capturar{order:-1;flex:1 1 100%;min-height:52px;font-size:17px;background:linear-gradient(90deg,var(--naranja),var(--amarillo));color:var(--marino);border-color:transparent}
+}

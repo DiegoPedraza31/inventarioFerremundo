@@ -6,8 +6,10 @@
       <input name="codigo" id="codigo" class="grande" list="codigos" placeholder="Escanea o escribe un código" aria-label="Código de barras" <?= ($form['codigo'] ?? '') === '' ? 'autofocus' : '' ?>>
       <label class="cant">Cantidad<input name="cantidad" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
       <button class="pri">Sumar al stock</button>
+      <label class="boton capturar" title="Toma una foto al código de barras">📷 Capturar producto<input type="file" accept="image/*" capture="environment" class="oculto captura" aria-label="Capturar producto con la cámara"></label>
     </div>
   </form>
+  <p class="captura-msg" role="status" hidden></p>
   <p class="mut pista">Para productos que ya existen. Si el código no está registrado, se llena el formulario de abajo para crearlo.</p>
   <?php if ($ultimo): $actual = $ultimo; $fichaAcciones = false; require __DIR__ . '/_ficha.php'; endif; ?>
 </section>
